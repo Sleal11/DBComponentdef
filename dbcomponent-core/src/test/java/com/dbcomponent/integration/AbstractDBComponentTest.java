@@ -6,6 +6,7 @@ import com.dbcomponent.api.QueryResult;
 import com.dbcomponent.api.exception.ConnectionException;
 import com.dbcomponent.api.exception.NamedQueryException;
 import com.dbcomponent.api.exception.QueryExecutionException;
+import com.dbcomponent.api.exception.TransactionException;
 import com.dbcomponent.core.DBComponentFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,11 +84,7 @@ abstract class AbstractDBComponentTest {
     }
 
     private boolean isTransactionActiveSafe() {
-        try {
-            return db.isTransactionActive();
-        } catch (UnsupportedOperationException e) {
-            return false;
-        }
+        return db.isTransactionActive();
     }
 
     // ================================================================= Conexión / desconexión
@@ -269,5 +266,123 @@ abstract class AbstractDBComponentTest {
     void namedQueriesRequireLoadedFile() {
         assertThrows(NamedQueryException.class, () -> db.executeNamedQuery("listarUsuarios"));
         assertTrue(db.getNamedQueryNames().isEmpty());
+    }
+
+    // ================================================================= Transacciones
+
+    @Test
+    void explicitCommitPersistsChanges() {
+        assertFalse(db.isTransactionActive());
+        db.beginTransaction();
+        assertTrue(db.isTransactionActive());
+        insertUser(1, "Ana");
+        insertUser(2, "Luis");
+        db.commit();
+        assertFalse(db.isTransactionActive());
+        assertEquals(2, countUsers());
+
+        // Tras desconectar y reconectar, los datos siguen ahí.
+        db.disconnect();
+        db.connect(validConfig());
+        assertEquals(2, countUsers());
+    }
+
+    @Test
+    void explicitRollbackDiscardsChanges() {
+        insertUser(1, "Ana");
+        db.beginTransaction();
+        insertUser(2, "Luis");
+        db.executeUpdate("DELETE FROM usuarios WHERE id = ?", 1);
+        assertEquals(1, countUsers(), "dentro de la transacción se ven los cambios");
+        db.rollback();
+        assertFalse(db.isTransactionActive());
+        assertEquals(1, countUsers());
+        assertEquals("Ana", db.executeQuery("SELECT nombre FROM usuarios").getValue(0, 0));
+    }
+
+    @Test
+    void callbackCommitsWhenEverythingSucceeds() {
+        Integer total = db.executeInTransaction(ops -> {
+            ops.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 1, "Ana");
+            ops.executeUpdate("INSERT INTO pedidos (id, usuario_id, total) VALUES (?, ?, ?)", 10, 1, 25.5);
+            return ((Number) ops.executeQuery("SELECT COUNT(*) FROM pedidos").getValue(0, 0)).intValue();
+        });
+        assertEquals(1, total);
+        assertFalse(db.isTransactionActive());
+        assertEquals(1, countUsers());
+    }
+
+    @Test
+    void callbackRollsBackWhenAnOperationFails() {
+        insertUser(1, "Ana");
+        QueryExecutionException e = assertThrows(QueryExecutionException.class, () -> db.executeInTransaction(ops -> {
+            ops.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 2, "Luis");
+            ops.executeUpdate("INSERT INTO pedidos (id, usuario_id) VALUES (?, ?)", 10, 999); // FK inválida
+            return null;
+        }));
+        assertTrue(e.getMessage().contains("Error al ejecutar"));
+        assertFalse(db.isTransactionActive());
+        assertEquals(1, countUsers(), "el INSERT de Luis se revirtió");
+        // El componente sigue utilizable con normalidad.
+        insertUser(3, "Eva");
+        assertEquals(2, countUsers());
+    }
+
+    @Test
+    void callbackRollsBackOnApplicationException() {
+        assertThrows(IllegalStateException.class, () -> db.executeInTransaction(ops -> {
+            ops.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 1, "Ana");
+            throw new IllegalStateException("regla de negocio incumplida");
+        }));
+        assertEquals(0, countUsers());
+    }
+
+    @Test
+    void callbackReceivesOnlyQueryOperations() {
+        db.executeInTransaction(ops -> {
+            assertFalse(ops instanceof DBComponent, "el bloque no puede desconectar ni confirmar");
+            return null;
+        });
+    }
+
+    @Test
+    void invalidTransactionStatesAreReported() {
+        assertThrows(TransactionException.class, db::commit);
+        assertThrows(TransactionException.class, db::rollback);
+        db.beginTransaction();
+        assertThrows(TransactionException.class, db::beginTransaction);
+        assertThrows(TransactionException.class, () -> db.executeInTransaction(ops -> null));
+        db.rollback();
+    }
+
+    @Test
+    void disconnectRollsBackPendingTransaction() {
+        db.beginTransaction();
+        insertUser(1, "Ana");
+        db.disconnect();
+        db.connect(validConfig());
+        assertEquals(0, countUsers(), "nunca se confirma trabajo de forma implícita");
+        assertFalse(db.isTransactionActive());
+    }
+
+    @Test
+    void transactionRequiresConnection() {
+        db.disconnect();
+        assertFalse(db.isTransactionActive());
+        assertThrows(ConnectionException.class, db::beginTransaction);
+        db.connect(validConfig());
+    }
+
+    /**
+     * Tras un error dentro de una transacción explícita, PostgreSQL rechaza más sentencias hasta el
+     * ROLLBACK, mientras que SQLite permite continuar. En ambos el ROLLBACK deja todo consistente.
+     */
+    @Test
+    void rollbackAfterErrorInsideExplicitTransaction() {
+        db.beginTransaction();
+        insertUser(1, "Ana");
+        assertThrows(QueryExecutionException.class, () -> insertUser(1, "Duplicado"));
+        db.rollback();
+        assertEquals(0, countUsers());
     }
 }

@@ -4,6 +4,7 @@ import com.dbcomponent.adapter.AdapterRegistry;
 import com.dbcomponent.api.ConnectionConfig;
 import com.dbcomponent.api.DBComponent;
 import com.dbcomponent.api.DatabaseDescriptor;
+import com.dbcomponent.api.QueryOperations;
 import com.dbcomponent.api.QueryResult;
 import com.dbcomponent.api.TransactionCallback;
 import com.dbcomponent.api.metadata.DatabaseInfo;
@@ -13,6 +14,7 @@ import com.dbcomponent.connection.ConnectionManager;
 import com.dbcomponent.query.NamedQueryLoader;
 import com.dbcomponent.query.NamedQueryRegistry;
 import com.dbcomponent.query.QueryExecutor;
+import com.dbcomponent.transaction.TransactionManager;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -29,10 +31,14 @@ final class DefaultDBComponent implements DBComponent {
     private final QueryExecutor queryExecutor;
     private final NamedQueryLoader namedQueryLoader = new NamedQueryLoader();
     private final NamedQueryRegistry namedQueries = new NamedQueryRegistry();
+    private final TransactionManager transactionManager;
+    /** Vista restringida que reciben los bloques transaccionales: solo operaciones de consulta. */
+    private final QueryOperations transactionalView = new QueryOperationsView(this);
 
     DefaultDBComponent(AdapterRegistry registry) {
         this.connectionManager = new ConnectionManager(registry);
         this.queryExecutor = new QueryExecutor(connectionManager);
+        this.transactionManager = new TransactionManager(connectionManager);
     }
 
     // ------------------------------------------------------------------ Conexión
@@ -116,31 +122,31 @@ final class DefaultDBComponent implements DBComponent {
         return queryExecutor.execute(namedQueries.getSql(name), params);
     }
 
-    // ------------------------------------------------------------------ Transacciones (etapa 8)
+    // ------------------------------------------------------------------ Transacciones
 
     @Override
     public void beginTransaction() {
-        throw pending(8);
+        transactionManager.begin();
     }
 
     @Override
     public void commit() {
-        throw pending(8);
+        transactionManager.commit();
     }
 
     @Override
     public void rollback() {
-        throw pending(8);
+        transactionManager.rollback();
     }
 
     @Override
     public boolean isTransactionActive() {
-        throw pending(8);
+        return transactionManager.isActive();
     }
 
     @Override
     public <T> T executeInTransaction(TransactionCallback<T> callback) {
-        throw pending(8);
+        return transactionManager.execute(callback, transactionalView);
     }
 
     // ------------------------------------------------------------------ Modelo de datos (etapa 9)
