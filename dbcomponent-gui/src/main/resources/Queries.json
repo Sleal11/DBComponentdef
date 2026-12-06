@@ -1,0 +1,16 @@
+{
+  "crearTablaUsuarios": "CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY, nombre VARCHAR(100) NOT NULL, email VARCHAR(150))",
+  "crearTablaPedidos": "CREATE TABLE IF NOT EXISTS pedidos (id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios(id), total DECIMAL(10,2))",
+  "insertarUsuario": "INSERT INTO usuarios (id, nombre, email) VALUES (?, ?, ?)",
+  "listarUsuarios": "SELECT id, nombre, email FROM usuarios ORDER BY id",
+  "buscarUsuario": "SELECT id, nombre, email FROM usuarios WHERE id = ?",
+  "buscarUsuarioPorNombre": "SELECT id, nombre, email FROM usuarios WHERE nombre LIKE ? ORDER BY id",
+  "actualizarEmail": "UPDATE usuarios SET email = ? WHERE id = ?",
+  "eliminarUsuario": "DELETE FROM usuarios WHERE id = ?",
+  "contarUsuarios": "SELECT COUNT(*) AS total FROM usuarios",
+  "insertarPedido": "INSERT INTO pedidos (id, usuario_id, total) VALUES (?, ?, ?)",
+  "pedidosPorUsuario": "SELECT p.id, u.nombre, p.total FROM pedidos p JOIN usuarios u ON u.id = p.usuario_id WHERE u.id = ? ORDER BY p.id",
+  "resumenPorUsuario": "SELECT u.nombre, COUNT(p.id) AS pedidos, COALESCE(SUM(p.total), 0) AS total FROM usuarios u LEFT JOIN pedidos p ON p.usuario_id = u.id GROUP BY u.nombre ORDER BY u.nombre",
+  "eliminarTablaPedidos": "DROP TABLE IF EXISTS pedidos",
+  "eliminarTablaUsuarios": "DROP TABLE IF EXISTS usuarios"
+}

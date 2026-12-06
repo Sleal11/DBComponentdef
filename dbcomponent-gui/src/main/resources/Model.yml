@@ -1,0 +1,48 @@
+# Modelo de datos de ejemplo de la aplicación de demostración.
+# Formato documentado en docs/02-implementacion.md
+name: tienda
+version: "1.0"
+tables:
+  - name: usuarios
+    columns:
+      - name: id
+        type: INTEGER
+        nullable: false
+      - name: nombre
+        type: VARCHAR
+        length: 100
+        nullable: false
+      - name: email
+        type: VARCHAR
+        length: 150
+    primaryKey: [id]
+
+  - name: pedidos
+    columns:
+      - { name: id, type: INTEGER, nullable: false }
+      - { name: usuario_id, type: INTEGER, nullable: false }
+      - { name: total, type: DECIMAL }
+    primaryKey: [id]
+    foreignKeys:
+      - column: usuario_id
+        references: { table: usuarios, column: id }
+
+  - name: productos
+    columns:
+      - { name: id, type: INTEGER, nullable: false }
+      - { name: nombre, type: VARCHAR, length: 120, nullable: false }
+      - { name: precio, type: DECIMAL, nullable: false }
+    primaryKey: [id]
+
+  # Clave primaria compuesta y dos claves foráneas
+  - name: detalle_pedido
+    columns:
+      - { name: pedido_id, type: INTEGER, nullable: false }
+      - { name: producto_id, type: INTEGER, nullable: false }
+      - { name: cantidad, type: INTEGER, nullable: false }
+    primaryKey: [pedido_id, producto_id]
+    foreignKeys:
+      - column: pedido_id
+        references: { table: pedidos, column: id }
+      - column: producto_id
+        references: { table: productos, column: id }
