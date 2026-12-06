@@ -31,6 +31,7 @@ public abstract class AbstractDemoPanel extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
+    @SuppressWarnings("this-escape")
     protected AbstractDemoPanel() {
         super(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));

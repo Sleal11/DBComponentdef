@@ -101,6 +101,17 @@
                     <version>3.6.2</version>
                 </plugin>
                 <plugin>
+                    <!-- mvn javadoc:javadoc → documentación HTML en target/reports/apidocs -->
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>3.12.0</version>
+                    <configuration>
+                        <locale>es</locale>
+                        <doctitle>DBComponent ${project.version}</doctitle>
+                        <windowtitle>DBComponent ${project.version}</windowtitle>
+                    </configuration>
+                </plugin>
+                <plugin>
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>exec-maven-plugin</artifactId>
                     <version>3.6.3</version>

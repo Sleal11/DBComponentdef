@@ -27,7 +27,7 @@ import java.util.List;
  * interfaces): por ejemplo, {@link MetadataPanel} recibe {@code MetadataOperations} y no podría
  * ejecutar un {@code COMMIT} aunque quisiera.</p>
  */
-public class MainFrame extends JFrame {
+public final class MainFrame extends JFrame {
 
     private static final long serialVersionUID = 1L;
 

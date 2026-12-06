@@ -26,7 +26,7 @@ import java.awt.event.ActionEvent;
  * <p>Usa {@link QueryOperations#execute}, que decide por sí mismo si la sentencia devuelve filas o
  * un recuento: la GUI no necesita analizar el SQL.</p>
  */
-public class SqlQueryPanel extends AbstractDemoPanel {
+public final class SqlQueryPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
 

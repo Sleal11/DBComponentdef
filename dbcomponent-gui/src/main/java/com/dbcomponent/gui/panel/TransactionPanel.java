@@ -33,7 +33,7 @@ import java.util.List;
  * </ul>
  * Todas las acciones quedan registradas en el historial.
  */
-public class TransactionPanel extends AbstractDemoPanel {
+public final class TransactionPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");

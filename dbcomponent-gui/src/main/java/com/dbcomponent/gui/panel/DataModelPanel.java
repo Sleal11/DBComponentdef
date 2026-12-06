@@ -28,7 +28,7 @@ import java.nio.file.Path;
  * Sección 5: cargar el modelo de datos YAML y mostrar su interpretación en forma de árbol.
  * Si el archivo es inválido, se listan todos los errores encontrados. No requiere conexión.
  */
-public class DataModelPanel extends AbstractDemoPanel {
+public final class DataModelPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
     private static final String EXAMPLE_RESOURCE = "/Model.yml";

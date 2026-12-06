@@ -42,19 +42,38 @@ public final class ConnectionManager implements ConnectionProvider {
      * @throws ConnectionException si ya hay una conexión, el gestor no existe, faltan parámetros o
      *                             la base de datos rechaza la conexión
      */
-    public synchronized void connect(ConnectionConfig config) {
+    public void connect(ConnectionConfig config) {
         Objects.requireNonNull(config, "config");
-        if (isConnected()) {
-            throw new ConnectionException("Ya existe una conexión activa. Desconecte antes de abrir otra.");
+        synchronized (this) {
+            if (isConnected()) {
+                throw new ConnectionException("Ya existe una conexión activa. Desconecte antes de abrir otra.");
+            }
         }
         DatabaseAdapter adapter = registry.get(config.getDatabaseType());
+        Connection opened;
         try {
-            Connection opened = adapter.openConnection(config);
-            this.connection = opened;
-            this.activeAdapter = adapter;
+            // Se abre fuera del bloqueo: una conexión de red puede tardar y no debe bloquear a
+            // quien solo consulta el estado (por ejemplo, una interfaz gráfica).
+            opened = adapter.openConnection(config);
         } catch (SQLException e) {
             throw new ConnectionException("No se pudo conectar a " + adapter.getDescriptor().displayName()
                     + ": " + e.getMessage(), e);
+        }
+        synchronized (this) {
+            if (isConnected()) {
+                closeQuietly(opened);
+                throw new ConnectionException("Ya existe una conexión activa. Desconecte antes de abrir otra.");
+            }
+            this.connection = opened;
+            this.activeAdapter = adapter;
+        }
+    }
+
+    private static void closeQuietly(Connection connection) {
+        try {
+            connection.close();
+        } catch (SQLException ignored) {
+            // La conexión sobrante se descarta igualmente.
         }
     }
 

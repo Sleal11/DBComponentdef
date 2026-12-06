@@ -32,7 +32,7 @@ import java.util.List;
  * nuevo, aparece aquí sin modificar este panel. Los campos se habilitan según el gestor sea de
  * servidor o de archivo ({@link DatabaseDescriptor#fileBased()}).</p>
  */
-public class ConnectionPanel extends AbstractDemoPanel {
+public final class ConnectionPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
 
@@ -204,6 +204,7 @@ public class ConnectionPanel extends AbstractDemoPanel {
             return;
         }
         statusLabel.setText("Conectando...");
+        connectButton.setEnabled(false);
         runTask(() -> {
             connection.connect(config);
             return null;

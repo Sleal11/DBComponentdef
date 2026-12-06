@@ -28,7 +28,7 @@ import java.util.List;
  * Sección 6: metadatos de la base de datos conectada (gestor, versión, tablas, columnas, tipos,
  * clave primaria y claves foráneas).
  */
-public class MetadataPanel extends AbstractDemoPanel {
+public final class MetadataPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
 

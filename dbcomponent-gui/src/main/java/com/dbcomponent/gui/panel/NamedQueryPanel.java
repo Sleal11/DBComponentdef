@@ -28,7 +28,7 @@ import java.util.Set;
  * <p>La GUI solo conoce los <b>nombres</b> de las consultas y cuántos parámetros esperan; nunca ve
  * su SQL.</p>
  */
-public class NamedQueryPanel extends AbstractDemoPanel {
+public final class NamedQueryPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
     private static final String EXAMPLE_RESOURCE = "/Queries.json";

@@ -112,9 +112,13 @@ public final class TransactionManager {
         try {
             result = callback.doInTransaction(ops);
         } catch (RuntimeException | Error e) {
-            Connection connection = connectionProvider.getConnection();
-            rollbackQuietly(connection, e);
-            restoreAutoCommit(connection);
+            try {
+                Connection connection = connectionProvider.getConnection();
+                rollbackQuietly(connection, e);
+                restoreAutoCommit(connection);
+            } catch (RuntimeException secondary) {
+                e.addSuppressed(secondary);   // nunca se pierde el error original
+            }
             throw e;
         }
         commit();
