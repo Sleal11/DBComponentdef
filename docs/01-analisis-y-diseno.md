@@ -1,9 +1,10 @@
 # DBComponent — Etapa 1: Análisis de requisitos y diseño arquitectónico
 
-> **Estado:** propuesta de diseño, pendiente de validación.
-> Todavía no se ha escrito código de implementación. Las decisiones marcadas como
-> **[PENDIENTE]** deben confirmarse antes de pasar a la etapa 4 (definición de
-> interfaces y clases en código).
+> **Estado:** diseño **aprobado e implementado**. Los diagramas de este documento se han
+> actualizado para coincidir con el código final. Las ambigüedades marcadas como
+> **[PENDIENTE]** se resolvieron tal como se resume en
+> [02-implementacion.md](02-implementacion.md#decisiones-de-diseño-adoptadas), y la verificación
+> requisito por requisito está en [03-verificacion-requisitos.md](03-verificacion-requisitos.md).
 
 Convención usada en todo el documento:
 
@@ -11,7 +12,7 @@ Convención usada en todo el documento:
 |-------|-------------|
 | **[C]** | Requisito **confirmado**: aparece explícitamente en el enunciado. |
 | **[R]** | **Recomendación técnica**: decisión de diseño propuesta, no exigida por el enunciado. |
-| **[PENDIENTE]** | Ambigüedad del enunciado que requiere una decisión. |
+| **[PENDIENTE]** / **[RESUELTO]** | Ambigüedad del enunciado que requería una decisión, y la opción adoptada. |
 
 ---
 
@@ -76,7 +77,7 @@ El enunciado pide un mecanismo de consulta **privado**, pero también que la GUI
 
 **Recomendación:** A1-a. Cumple ambos requisitos: lo privado es *cómo* se ejecuta (JDBC encapsulado), no *qué* se puede pedir.
 
-### A2. Operaciones a realizar con `Model.yml` — **[PENDIENTE]**
+### A2. Operaciones a realizar con `Model.yml` — **[RESUELTO: A2-a]**
 
 El enunciado pide "leer e interpretar" el modelo "sin asumir funcionalidades no solicitadas".
 
@@ -88,7 +89,7 @@ El enunciado pide "leer e interpretar" el modelo "sin asumir funcionalidades no 
 
 **Recomendación:** comenzar con **A2-a**, que es lo único confirmado. El diseño deja preparado un punto de extensión para A2-b o A2-c si se decide incorporarlas, pero no se implementarán sin confirmación. *(Nota: si se elige A2-c, la generación de DDL pasaría a ser responsabilidad del adaptador de cada gestor, porque los tipos difieren: `SERIAL` vs `INTEGER PRIMARY KEY AUTOINCREMENT`, etc.)*
 
-### A3. Swing o JavaFX — **[PENDIENTE]**
+### A3. Swing o JavaFX — **[RESUELTO: Swing]**
 
 | | Swing [R] | JavaFX |
 |-|-----------|--------|
@@ -105,7 +106,7 @@ El enunciado pide "leer e interpretar" el modelo "sin asumir funcionalidades no 
 | **Jackson** (`jackson-databind` + `jackson-dataformat-yaml`) [R] | Una sola familia de bibliotecas y el mismo mecanismo (mapeo a objetos Java) para ambos formatos. |
 | Gson + SnakeYAML | Dos bibliotecas con APIs distintas. |
 
-### A5. Versión de Java — **[PENDIENTE]**
+### A5. Versión de Java — **[RESUELTO: Java 17]**
 
 **Recomendación:** Java **17** (LTS). Permite usar `record` para los objetos de datos inmutables (menos código repetitivo) y compila en cualquier JDK ≥ 17. Alternativa: Java 21 si todos los equipos del grupo lo tienen.
 
@@ -146,7 +147,7 @@ SQLite no necesita servidor; PostgreSQL sí.
 | **A11-a** [R] | Datos de conexión por variables de entorno; si no hay servidor, las pruebas de PostgreSQL se **omiten** (no fallan) con `Assumptions` de JUnit 5. |
 | A11-b | Testcontainers (levanta PostgreSQL en Docker automáticamente). Requiere Docker instalado. |
 
-### A12. Cómo garantizar el desacoplamiento "en su totalidad" — **[PENDIENTE]**
+### A12. Cómo garantizar el desacoplamiento "en su totalidad" — **[RESUELTO: A12-a]**
 
 | Alternativa | |
 |-------------|-|
@@ -311,8 +312,10 @@ classDiagram
         +loadNamedQueries(Path file) void
         +loadNamedQueries(InputStream in) void
         +getNamedQueryNames() Set~String~
+        +getNamedQueryParameterCount(String name) int
         +executeNamedQuery(String name, Object... params) QueryResult
         +executeNamedUpdate(String name, Object... params) int
+        +executeNamed(String name, Object... params) QueryResult
     }
 
     class TransactionOperations {
@@ -377,8 +380,11 @@ classDiagram
         +List~String~ columnNames
         +List~List~Object~~ rows
         +int updateCount
+        +ofRows(List cols, List rows)$ QueryResult
+        +ofUpdateCount(int n)$ QueryResult
         +isResultSet() boolean
         +getRowCount() int
+        +getValue(int row, String column) Object
     }
 
     DBComponent --|> ConnectionOperations
@@ -423,6 +429,7 @@ classDiagram
         -NamedQueryRegistry namedQueries
         -NamedQueryLoader namedQueryLoader
         -TransactionManager transactionManager
+        -QueryOperations transactionalView
         -MetadataReader metadataReader
         -DataModelLoader dataModelLoader
         +connect(ConnectionConfig config) void
@@ -446,6 +453,7 @@ classDiagram
         -AdapterRegistry registry
         -Connection connection
         -DatabaseAdapter activeAdapter
+        +getRegistry() AdapterRegistry
         +connect(ConnectionConfig config) void
         +disconnect() void
         +isConnected() boolean
@@ -465,10 +473,13 @@ classDiagram
         <<abstract>>
         +openConnection(ConnectionConfig config) Connection
         #validate(ConnectionConfig config)* void
+        #getDriverClassName()* String
         #buildUrl(ConnectionConfig config)* String
         #buildProperties(ConnectionConfig config) Properties
         #configureConnection(Connection connection) void
+        +getMetadataSchema() String
         +isSystemTable(String tableName) boolean
+        #require(boolean ok, String message) void
     }
 
     class PostgreSQLAdapter {
@@ -496,7 +507,17 @@ classDiagram
         +getDescriptors() List~DatabaseDescriptor~
     }
 
+    class QueryOperationsView {
+        <<final>>
+        -QueryOperations target
+    }
+    class QueryOperations {
+        <<interface>>
+    }
+
     DefaultDBComponent ..|> DBComponent
+    QueryOperationsView ..|> QueryOperations
+    DefaultDBComponent *-- QueryOperationsView : vista para transacciones
     DBComponentFactory ..> DefaultDBComponent : crea
     DBComponentFactory ..> AdapterRegistry : usa
     DefaultDBComponent *-- ConnectionManager
@@ -544,7 +565,14 @@ classDiagram
     }
 
     class ResultSetMapper {
-        +toQueryResult(ResultSet rs) QueryResult
+        <<package-private>>
+        ~toQueryResult(ResultSet rs) QueryResult
+        -toPlainValue(Object value)$ Object
+    }
+
+    class PlaceholderCounter {
+        <<package-private>>
+        ~count(String sql)$ int
     }
 
     class NamedQueryLoader {
@@ -559,6 +587,7 @@ classDiagram
         +replaceAll(Map~String,String~ queries) void
         +getSql(String name) String
         +getNames() Set~String~
+        +getParameterCount(String name) int
         +contains(String name) boolean
     }
 
@@ -585,6 +614,7 @@ classDiagram
     QueryExecutor ..> QueryResult : devuelve
     ResultSetMapper ..> QueryResult : crea
     NamedQueryLoader ..> NamedQueryRegistry : alimenta (vía DefaultDBComponent)
+    NamedQueryRegistry ..> PlaceholderCounter : cuenta ?
     TransactionManager --> ConnectionProvider
     TransactionManager ..> TransactionCallback : ejecuta
 ```
@@ -669,14 +699,23 @@ classDiagram
     }
 
     class DataModelLoader {
-        -ObjectMapper yamlMapper
+        -ObjectMapper mapper
         -DataModelValidator validator
         +load(Path file) DataModel
         +load(InputStream in) DataModel
+        -read(InputStream in, String source) ModelDocument
+        -interpret(ModelDocument doc)$ DataModel
+    }
+
+    class ModelDocument {
+        <<package-private>>
+        +String name
+        +String version
+        +List~TableDocument~ tables
     }
 
     class DataModelValidator {
-        +validate(DataModel model) void
+        +validate(DataModel model, String source) void
     }
 
     class DataModel {
@@ -715,6 +754,7 @@ classDiagram
     TableMetadata *-- "0..*" ForeignKeyMetadata
 
     DataModelLoader *-- DataModelValidator
+    DataModelLoader ..> ModelDocument : 1. lectura
     DataModelLoader ..> DataModel : crea
     DataModelValidator ..> DataModel : valida
     DataModel *-- "1..*" TableDefinition
@@ -779,12 +819,28 @@ classDiagram
 
     class AbstractDemoPanel {
         <<abstract>>
+        +getTitle()* String
+        +onConnectionChanged(boolean connected) void
+        +onShown() void
+        #runTask(Callable~T~ task, Consumer~T~ onSuccess) void
         #showError(Throwable e) void
-        #runInBackground(Callable~T~ task, Consumer~T~ onSuccess) void
+    }
+
+    class BackgroundTasks {
+        <<final>>
+        +run(Callable task, Consumer ok, Consumer error)$ void
+    }
+    class ParameterParser {
+        <<final>>
+        +parse(String text)$ Object[]
+    }
+    class SqlScriptSplitter {
+        <<final>>
+        +split(String script)$ List~String~
     }
 
     class ConnectionPanel {
-        +ConnectionPanel(ConnectionOperations ops)
+        +ConnectionPanel(ConnectionOperations ops, Runnable listener)
     }
     class SqlQueryPanel {
         +SqlQueryPanel(QueryOperations ops)
@@ -824,11 +880,15 @@ classDiagram
     NamedQueryPanel ..> ResultTableModel
     TransactionPanel ..> ResultTableModel
     ResultTableModel --|> AbstractTableModel
+    AbstractDemoPanel ..> BackgroundTasks
+    SqlQueryPanel ..> ParameterParser
+    NamedQueryPanel ..> ParameterParser
+    TransactionPanel ..> SqlScriptSplitter
 ```
 
 - `DemoApplication.main` es la **raíz de composición**: el único lugar que conoce `DBComponentFactory`. Los paneles reciben **interfaces**, nunca `DefaultDBComponent`.
 - El combo de gestores de `ConnectionPanel` se llena con `getSupportedDatabases()`; si mañana se registra un gestor nuevo, aparece en la GUI **sin tocar la GUI**. `fileBased` decide si se muestran campos de servidor o un selector de archivo.
-- `AbstractDemoPanel` centraliza el manejo de errores y la ejecución en segundo plano (`SwingWorker`), para no bloquear la interfaz durante operaciones de BD.
+- `AbstractDemoPanel` centraliza el manejo de errores y la ejecución en segundo plano (`BackgroundTasks`, un único hilo porque una conexión JDBC no admite operaciones simultáneas), para no bloquear la interfaz durante operaciones de BD. `MainFrame` llama polimórficamente a `onConnectionChanged()` y `onShown()` de cada panel.
 
 ---
 
@@ -948,7 +1008,7 @@ Reglas de validación de `NamedQueryLoader` [R]:
 - Cada valor debe ser un texto no vacío.
 - Los nombres no pueden estar vacíos (los duplicados los detecta el propio parser).
 
-### 8.2 `Model.yml` [R — estructura propuesta, a validar]
+### 8.2 `Model.yml` [R — estructura propuesta e implementada]
 
 La estructura refleja los mismos conceptos que pide RF-07 (tablas, columnas, tipos, PK, FK), para mantener coherencia en todo el componente:
 
@@ -1029,16 +1089,8 @@ Herramientas [R]: JUnit 5. Las pruebas de ambos gestores comparten una **clase b
 
 ---
 
-## 11. Próximas etapas
+## 11. Etapas siguientes
 
-| # | Etapa | Depende de |
-|---|-------|------------|
-| 4 | Definición de interfaces y clases (código de `api` + esqueletos) | Decisiones A2, A3, A5, A12 |
-| 5 | Configuración Maven multimódulo y dependencias | 4 |
-| 6 | Conexiones JDBC (adaptadores, `ConnectionManager`) + pruebas | 5 |
-| 7 | `QueryExecutor` y Named Queries + pruebas | 6 |
-| 8 | Transacciones + pruebas | 7 |
-| 9 | Carga de `Model.yml` + pruebas | 5 |
-| 10 | Metadatos + pruebas | 6 |
-| 11 | Interfaz gráfica | 6–10 |
-| 12–14 | Integración, pruebas finales, documentación | todo |
+Todas las etapas (4 a 14) están completadas. Su desarrollo, decisiones y verificación se explican
+en [02-implementacion.md](02-implementacion.md) y
+[03-verificacion-requisitos.md](03-verificacion-requisitos.md).
