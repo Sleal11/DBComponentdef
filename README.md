@@ -41,15 +41,27 @@ DBComponentdef/
 
 ## Requisitos
 
-- JDK 17 o superior
-- Maven 3.9 o superior
-- (Opcional) Un servidor PostgreSQL para usar ese gestor y ejecutar sus pruebas
+- **JDK 17 o superior** (por ejemplo [Eclipse Temurin](https://adoptium.net/)). Compruébelo con
+  `java -version`; la variable `JAVA_HOME` debe apuntar a ese JDK.
+- **No hace falta instalar Maven**: el proyecto incluye el *Maven Wrapper* (`mvnw` / `mvnw.cmd`),
+  que descarga la versión correcta de Maven la primera vez.
+- (Opcional) Un servidor PostgreSQL para usar ese gestor y ejecutar sus pruebas.
 
 ## Compilar
 
-```bash
-mvn clean install
+En **Windows** (PowerShell o CMD), desde la carpeta del proyecto:
+
+```powershell
+.\mvnw.cmd clean install
 ```
+
+En **Linux / macOS**:
+
+```bash
+./mvnw clean install
+```
+
+(Si ya tiene Maven instalado, `mvn clean install` es equivalente.)
 
 Genera `dbcomponent-core/target/dbcomponent-core-1.0.0.jar` (el componente) y
 `dbcomponent-gui/target/dbcomponent-demo.jar` (la aplicación ejecutable, con todas las dependencias).
@@ -60,10 +72,10 @@ Genera `dbcomponent-core/target/dbcomponent-core-1.0.0.jar` (el componente) y
 java -jar dbcomponent-gui/target/dbcomponent-demo.jar
 ```
 
-O directamente con Maven (tras `mvn install`):
+O con el wrapper (tras compilar):
 
-```bash
-mvn -pl dbcomponent-gui exec:java
+```powershell
+.\mvnw.cmd -pl dbcomponent-gui exec:java
 ```
 
 Recorrido sugerido:
@@ -79,8 +91,8 @@ Recorrido sugerido:
 
 ## Pruebas
 
-```bash
-mvn test
+```powershell
+.\mvnw.cmd test
 ```
 
 Las pruebas de SQLite se ejecutan siempre. Las de PostgreSQL se **omiten** salvo que se indique
@@ -90,7 +102,14 @@ un servidor mediante variables de entorno:
 DBCOMP_PG_HOST=localhost DBCOMP_PG_PORT=5432 DBCOMP_PG_DB=dbcomponent_test DBCOMP_PG_USER=dbcomp DBCOMP_PG_PASSWORD=dbcomp mvn test
 ```
 
-Para crear esa base de datos de pruebas en un PostgreSQL local:
+En Windows PowerShell:
+
+```powershell
+$env:DBCOMP_PG_HOST="localhost"; $env:DBCOMP_PG_DB="dbcomponent_test"; $env:DBCOMP_PG_USER="dbcomp"; $env:DBCOMP_PG_PASSWORD="dbcomp"; .\mvnw.cmd test
+```
+
+Para crear esa base de datos de pruebas en un PostgreSQL local (en Linux; en Windows ejecute las
+dos sentencias SQL desde `psql` o pgAdmin):
 
 ```bash
 sudo -u postgres psql -c "CREATE USER dbcomp WITH PASSWORD 'dbcomp';" -c "CREATE DATABASE dbcomponent_test OWNER dbcomp;"
@@ -102,8 +121,8 @@ distinto de la API pública.
 
 ## Documentación del código (Javadoc)
 
-```bash
-mvn javadoc:javadoc
+```powershell
+.\mvnw.cmd javadoc:javadoc
 ```
 
 Resultado en `dbcomponent-core/target/reports/apidocs/index.html`.
