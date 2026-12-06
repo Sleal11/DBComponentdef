@@ -1,0 +1,7 @@
+{
+  "listarUsuarios": "SELECT id, nombre, email FROM usuarios ORDER BY id",
+  "buscarUsuario": "SELECT id, nombre, email FROM usuarios WHERE id = ?",
+  "insertarUsuario": "INSERT INTO usuarios (id, nombre, email) VALUES (?, ?, ?)",
+  "contarUsuarios": "SELECT COUNT(*) AS total FROM usuarios",
+  "eliminarUsuario": "DELETE FROM usuarios WHERE id = ?"
+}

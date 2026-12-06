@@ -2,15 +2,23 @@ package com.dbcomponent.integration;
 
 import com.dbcomponent.api.ConnectionConfig;
 import com.dbcomponent.api.DBComponent;
+import com.dbcomponent.api.QueryResult;
 import com.dbcomponent.api.exception.ConnectionException;
+import com.dbcomponent.api.exception.NamedQueryException;
+import com.dbcomponent.api.exception.QueryExecutionException;
 import com.dbcomponent.core.DBComponentFactory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -52,12 +60,26 @@ abstract class AbstractDBComponentTest {
         db.close();
     }
 
-    /** Las etapas posteriores crean aquí las tablas de prueba. */
+    /** Crea las tablas de prueba (SQL válido en ambos gestores). */
     protected void createSchema() {
+        db.executeUpdate("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nombre VARCHAR(100) NOT NULL, "
+                + "email VARCHAR(150))");
+        db.executeUpdate("CREATE TABLE pedidos (id INTEGER PRIMARY KEY, "
+                + "usuario_id INTEGER NOT NULL REFERENCES usuarios(id), total DECIMAL(10,2))");
     }
 
-    /** Las etapas posteriores borran aquí las tablas de prueba. */
+    /** Borra las tablas de prueba. */
     protected void dropSchema() {
+        db.executeUpdate("DROP TABLE IF EXISTS pedidos");
+        db.executeUpdate("DROP TABLE IF EXISTS usuarios");
+    }
+
+    protected int countUsers() {
+        return ((Number) db.executeQuery("SELECT COUNT(*) FROM usuarios").getValue(0, 0)).intValue();
+    }
+
+    protected void insertUser(int id, String name) {
+        db.executeUpdate("INSERT INTO usuarios (id, nombre, email) VALUES (?, ?, ?)", id, name, name + "@correo.com");
     }
 
     private boolean isTransactionActiveSafe() {
@@ -119,5 +141,133 @@ abstract class AbstractDBComponentTest {
         db.connect(validConfig());
         assertTrue(db.isConnected());
         assertEquals(true, db.isConnected());
+    }
+
+    // ================================================================= Consultas SQL
+
+    @Test
+    void insertsAndQueriesWithParameters() {
+        assertEquals(1, db.executeUpdate("INSERT INTO usuarios (id, nombre, email) VALUES (?, ?, ?)",
+                1, "Ana", "ana@correo.com"));
+        insertUser(2, "Luis");
+
+        QueryResult result = db.executeQuery("SELECT id, nombre, email FROM usuarios WHERE id = ?", 1);
+        assertTrue(result.isResultSet());
+        assertEquals(List.of("id", "nombre", "email"), result.columnNames());
+        assertEquals(1, result.getRowCount());
+        assertEquals("Ana", result.getValue(0, "nombre"));
+        assertEquals(1, ((Number) result.getValue(0, "id")).intValue());
+    }
+
+    @Test
+    void updateReturnsAffectedRows() {
+        insertUser(1, "Ana");
+        insertUser(2, "Luis");
+        assertEquals(2, db.executeUpdate("UPDATE usuarios SET email = ?", "x@correo.com"));
+        assertEquals(0, db.executeUpdate("DELETE FROM usuarios WHERE id = ?", 99));
+    }
+
+    @Test
+    void genericExecuteDetectsKindOfStatement() {
+        QueryResult count = db.execute("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 1, "Ana");
+        assertFalse(count.isResultSet());
+        assertEquals(1, count.updateCount());
+
+        QueryResult rows = db.execute("SELECT nombre FROM usuarios");
+        assertTrue(rows.isResultSet());
+        assertEquals("Ana", rows.getValue(0, 0));
+    }
+
+    @Test
+    void nullValuesRoundTrip() {
+        db.executeUpdate("INSERT INTO usuarios (id, nombre, email) VALUES (?, ?, ?)", 1, "Ana", null);
+        assertNull(db.executeQuery("SELECT email FROM usuarios WHERE id = ?", 1).getValue(0, 0));
+    }
+
+    @Test
+    void parametersPreventSqlInjection() {
+        insertUser(1, "Ana");
+        String attack = "' OR '1'='1";
+        QueryResult result = db.executeQuery("SELECT * FROM usuarios WHERE nombre = ?", attack);
+        assertEquals(0, result.getRowCount(), "el texto se trata como dato, no como SQL");
+
+        db.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 2, "x'); DROP TABLE usuarios; --");
+        assertEquals(2, countUsers(), "la tabla sigue existiendo");
+    }
+
+    @Test
+    void wrongParameterCountFailsClearly() {
+        QueryExecutionException e = assertThrows(QueryExecutionException.class,
+                () -> db.executeQuery("SELECT * FROM usuarios WHERE id = ? AND nombre = ?", 1));
+        assertTrue(e.getMessage().contains("espera 2 parámetro(s) pero se recibieron 1"), e.getMessage());
+    }
+
+    @Test
+    void invalidSqlThrowsQueryExecutionException() {
+        QueryExecutionException e = assertThrows(QueryExecutionException.class,
+                () -> db.executeQuery("SELEC * FROM usuarios"));
+        assertEquals("SELEC * FROM usuarios", e.getSql());
+        assertTrue(e.getCause() instanceof java.sql.SQLException, "conserva la causa JDBC");
+
+        assertThrows(QueryExecutionException.class, () -> db.executeQuery("SELECT * FROM tabla_inexistente"));
+        assertThrows(QueryExecutionException.class, () -> db.executeQuery("   "));
+    }
+
+    @Test
+    void constraintsAreEnforced() {
+        insertUser(1, "Ana");
+        assertThrows(QueryExecutionException.class, () -> insertUser(1, "Duplicado"), "clave primaria");
+        assertThrows(QueryExecutionException.class,
+                () -> db.executeUpdate("INSERT INTO pedidos (id, usuario_id) VALUES (?, ?)", 1, 999),
+                "clave foránea (en SQLite requiere PRAGMA foreign_keys = ON)");
+        assertThrows(QueryExecutionException.class,
+                () -> db.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 5, null), "NOT NULL");
+    }
+
+    @Test
+    void queryWithoutConnectionFails() {
+        db.disconnect();
+        ConnectionException e = assertThrows(ConnectionException.class, () -> db.executeQuery("SELECT 1"));
+        assertTrue(e.getMessage().contains("No hay conexión activa"));
+        db.connect(validConfig());
+    }
+
+    // ================================================================= Named queries
+
+    private void loadTestQueries() {
+        try (InputStream in = getClass().getResourceAsStream("/Queries.json")) {
+            db.loadNamedQueries(in);
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    void executesNamedQueries() {
+        loadTestQueries();
+        assertTrue(db.getNamedQueryNames().contains("buscarUsuario"));
+        assertEquals(3, db.getNamedQueryParameterCount("insertarUsuario"));
+
+        assertEquals(1, db.executeNamedUpdate("insertarUsuario", 1, "Ana", "ana@correo.com"));
+        db.executeNamedUpdate("insertarUsuario", 2, "Luis", null);
+
+        QueryResult one = db.executeNamedQuery("buscarUsuario", 2);
+        assertEquals("Luis", one.getValue(0, "nombre"));
+        assertEquals(2, db.executeNamedQuery("listarUsuarios").getRowCount());
+        assertEquals(2, ((Number) db.executeNamed("contarUsuarios").getValue(0, "total")).intValue());
+        assertEquals(1, db.executeNamed("eliminarUsuario", 1).updateCount());
+    }
+
+    @Test
+    void unknownNamedQueryFails() {
+        loadTestQueries();
+        NamedQueryException e = assertThrows(NamedQueryException.class, () -> db.executeNamedQuery("noExiste"));
+        assertTrue(e.getMessage().contains("noExiste"));
+    }
+
+    @Test
+    void namedQueriesRequireLoadedFile() {
+        assertThrows(NamedQueryException.class, () -> db.executeNamedQuery("listarUsuarios"));
+        assertTrue(db.getNamedQueryNames().isEmpty());
     }
 }

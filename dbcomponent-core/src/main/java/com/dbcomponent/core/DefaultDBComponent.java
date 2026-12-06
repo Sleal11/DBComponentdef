@@ -10,6 +10,9 @@ import com.dbcomponent.api.metadata.DatabaseInfo;
 import com.dbcomponent.api.metadata.TableMetadata;
 import com.dbcomponent.api.model.DataModel;
 import com.dbcomponent.connection.ConnectionManager;
+import com.dbcomponent.query.NamedQueryLoader;
+import com.dbcomponent.query.NamedQueryRegistry;
+import com.dbcomponent.query.QueryExecutor;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -23,9 +26,13 @@ import java.util.Set;
 final class DefaultDBComponent implements DBComponent {
 
     private final ConnectionManager connectionManager;
+    private final QueryExecutor queryExecutor;
+    private final NamedQueryLoader namedQueryLoader = new NamedQueryLoader();
+    private final NamedQueryRegistry namedQueries = new NamedQueryRegistry();
 
     DefaultDBComponent(AdapterRegistry registry) {
         this.connectionManager = new ConnectionManager(registry);
+        this.queryExecutor = new QueryExecutor(connectionManager);
     }
 
     // ------------------------------------------------------------------ Conexión
@@ -55,56 +62,58 @@ final class DefaultDBComponent implements DBComponent {
         disconnect();
     }
 
-    // ------------------------------------------------------------------ Consultas (etapa 7)
+    // ------------------------------------------------------------------ Consultas
 
     @Override
     public QueryResult executeQuery(String sql, Object... params) {
-        throw pending(7);
+        return queryExecutor.executeQuery(sql, params);
     }
 
     @Override
     public int executeUpdate(String sql, Object... params) {
-        throw pending(7);
+        return queryExecutor.executeUpdate(sql, params);
     }
 
     @Override
     public QueryResult execute(String sql, Object... params) {
-        throw pending(7);
+        return queryExecutor.execute(sql, params);
     }
+
+    // ------------------------------------------------------------------ Consultas nombradas
 
     @Override
     public void loadNamedQueries(Path file) {
-        throw pending(7);
+        namedQueries.replaceAll(namedQueryLoader.load(file));
     }
 
     @Override
     public void loadNamedQueries(InputStream in) {
-        throw pending(7);
+        namedQueries.replaceAll(namedQueryLoader.load(in));
     }
 
     @Override
     public Set<String> getNamedQueryNames() {
-        throw pending(7);
+        return namedQueries.getNames();
     }
 
     @Override
     public int getNamedQueryParameterCount(String name) {
-        throw pending(7);
+        return namedQueries.getParameterCount(name);
     }
 
     @Override
     public QueryResult executeNamedQuery(String name, Object... params) {
-        throw pending(7);
+        return queryExecutor.executeQuery(namedQueries.getSql(name), params);
     }
 
     @Override
     public int executeNamedUpdate(String name, Object... params) {
-        throw pending(7);
+        return queryExecutor.executeUpdate(namedQueries.getSql(name), params);
     }
 
     @Override
     public QueryResult executeNamed(String name, Object... params) {
-        throw pending(7);
+        return queryExecutor.execute(namedQueries.getSql(name), params);
     }
 
     // ------------------------------------------------------------------ Transacciones (etapa 8)
