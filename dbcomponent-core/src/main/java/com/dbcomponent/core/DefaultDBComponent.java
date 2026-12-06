@@ -11,6 +11,7 @@ import com.dbcomponent.api.metadata.DatabaseInfo;
 import com.dbcomponent.api.metadata.TableMetadata;
 import com.dbcomponent.api.model.DataModel;
 import com.dbcomponent.connection.ConnectionManager;
+import com.dbcomponent.datamodel.DataModelLoader;
 import com.dbcomponent.query.NamedQueryLoader;
 import com.dbcomponent.query.NamedQueryRegistry;
 import com.dbcomponent.query.QueryExecutor;
@@ -32,6 +33,7 @@ final class DefaultDBComponent implements DBComponent {
     private final NamedQueryLoader namedQueryLoader = new NamedQueryLoader();
     private final NamedQueryRegistry namedQueries = new NamedQueryRegistry();
     private final TransactionManager transactionManager;
+    private final DataModelLoader dataModelLoader = new DataModelLoader();
     /** Vista restringida que reciben los bloques transaccionales: solo operaciones de consulta. */
     private final QueryOperations transactionalView = new QueryOperationsView(this);
 
@@ -149,16 +151,16 @@ final class DefaultDBComponent implements DBComponent {
         return transactionManager.execute(callback, transactionalView);
     }
 
-    // ------------------------------------------------------------------ Modelo de datos (etapa 9)
+    // ------------------------------------------------------------------ Modelo de datos
 
     @Override
     public DataModel loadDataModel(Path file) {
-        throw pending(9);
+        return dataModelLoader.load(file);
     }
 
     @Override
     public DataModel loadDataModel(InputStream in) {
-        throw pending(9);
+        return dataModelLoader.load(in);
     }
 
     // ------------------------------------------------------------------ Metadatos (etapa 10)

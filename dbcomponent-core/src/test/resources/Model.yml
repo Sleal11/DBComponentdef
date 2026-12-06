@@ -1,0 +1,28 @@
+# Modelo de datos de prueba
+name: tienda
+version: "1.0"
+tables:
+  - name: usuarios
+    columns:
+      - name: id
+        type: INTEGER
+        nullable: false
+      - name: nombre
+        type: VARCHAR
+        length: 100
+        nullable: false
+      - name: email
+        type: VARCHAR
+        length: 150
+    primaryKey: [id]
+  - name: pedidos
+    columns:
+      - { name: id, type: INTEGER, nullable: false }
+      - { name: usuario_id, type: INTEGER, nullable: false }
+      - { name: total, type: DECIMAL }
+    primaryKey: id
+    foreignKeys:
+      - column: usuario_id
+        references:
+          table: usuarios
+          column: id
