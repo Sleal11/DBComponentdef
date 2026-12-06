@@ -99,7 +99,7 @@ Las pruebas de SQLite se ejecutan siempre. Las de PostgreSQL se **omiten** salvo
 un servidor mediante variables de entorno:
 
 ```bash
-DBCOMP_PG_HOST=localhost DBCOMP_PG_PORT=5432 DBCOMP_PG_DB=dbcomponent_test DBCOMP_PG_USER=dbcomp DBCOMP_PG_PASSWORD=dbcomp mvn test
+DBCOMP_PG_HOST=localhost DBCOMP_PG_PORT=5432 DBCOMP_PG_DB=dbcomponent_test DBCOMP_PG_USER=dbcomp DBCOMP_PG_PASSWORD=dbcomp ./mvnw test
 ```
 
 En Windows PowerShell:
