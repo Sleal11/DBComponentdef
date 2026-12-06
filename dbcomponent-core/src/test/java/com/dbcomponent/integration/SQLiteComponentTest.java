@@ -29,4 +29,9 @@ class SQLiteComponentTest extends AbstractDBComponentTest {
     protected String expectedDatabaseType() {
         return "sqlite";
     }
+
+    @Override
+    protected String expectedProductName() {
+        return "SQLite";
+    }
 }

@@ -12,6 +12,7 @@ import com.dbcomponent.api.metadata.TableMetadata;
 import com.dbcomponent.api.model.DataModel;
 import com.dbcomponent.connection.ConnectionManager;
 import com.dbcomponent.datamodel.DataModelLoader;
+import com.dbcomponent.metadata.MetadataReader;
 import com.dbcomponent.query.NamedQueryLoader;
 import com.dbcomponent.query.NamedQueryRegistry;
 import com.dbcomponent.query.QueryExecutor;
@@ -34,6 +35,7 @@ final class DefaultDBComponent implements DBComponent {
     private final NamedQueryRegistry namedQueries = new NamedQueryRegistry();
     private final TransactionManager transactionManager;
     private final DataModelLoader dataModelLoader = new DataModelLoader();
+    private final MetadataReader metadataReader;
     /** Vista restringida que reciben los bloques transaccionales: solo operaciones de consulta. */
     private final QueryOperations transactionalView = new QueryOperationsView(this);
 
@@ -41,6 +43,7 @@ final class DefaultDBComponent implements DBComponent {
         this.connectionManager = new ConnectionManager(registry);
         this.queryExecutor = new QueryExecutor(connectionManager);
         this.transactionManager = new TransactionManager(connectionManager);
+        this.metadataReader = new MetadataReader(connectionManager);
     }
 
     // ------------------------------------------------------------------ Conexión
@@ -163,24 +166,20 @@ final class DefaultDBComponent implements DBComponent {
         return dataModelLoader.load(in);
     }
 
-    // ------------------------------------------------------------------ Metadatos (etapa 10)
+    // ------------------------------------------------------------------ Metadatos
 
     @Override
     public DatabaseInfo getDatabaseInfo() {
-        throw pending(10);
+        return metadataReader.getDatabaseInfo();
     }
 
     @Override
     public List<String> listTables() {
-        throw pending(10);
+        return metadataReader.listTables();
     }
 
     @Override
     public TableMetadata describeTable(String table) {
-        throw pending(10);
-    }
-
-    private static UnsupportedOperationException pending(int stage) {
-        return new UnsupportedOperationException("Funcionalidad pendiente (etapa " + stage + ")");
+        return metadataReader.describeTable(table);
     }
 }

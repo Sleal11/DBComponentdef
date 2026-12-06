@@ -54,4 +54,9 @@ class PostgreSQLComponentTest extends AbstractDBComponentTest {
     protected String expectedDatabaseType() {
         return "postgresql";
     }
+
+    @Override
+    protected String expectedProductName() {
+        return "PostgreSQL";
+    }
 }

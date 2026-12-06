@@ -3,7 +3,12 @@ package com.dbcomponent.integration;
 import com.dbcomponent.api.ConnectionConfig;
 import com.dbcomponent.api.DBComponent;
 import com.dbcomponent.api.QueryResult;
+import com.dbcomponent.api.metadata.ColumnMetadata;
+import com.dbcomponent.api.metadata.DatabaseInfo;
+import com.dbcomponent.api.metadata.ForeignKeyMetadata;
+import com.dbcomponent.api.metadata.TableMetadata;
 import com.dbcomponent.api.exception.ConnectionException;
+import com.dbcomponent.api.exception.MetadataException;
 import com.dbcomponent.api.exception.NamedQueryException;
 import com.dbcomponent.api.exception.QueryExecutionException;
 import com.dbcomponent.api.exception.TransactionException;
@@ -41,6 +46,9 @@ abstract class AbstractDBComponentTest {
 
     /** @return identificador esperado del gestor */
     protected abstract String expectedDatabaseType();
+
+    /** @return nombre del producto que informa DatabaseMetaData */
+    protected abstract String expectedProductName();
 
     @BeforeEach
     void connectAndCreateSchema() {
@@ -384,5 +392,82 @@ abstract class AbstractDBComponentTest {
         assertThrows(QueryExecutionException.class, () -> insertUser(1, "Duplicado"));
         db.rollback();
         assertEquals(0, countUsers());
+    }
+
+    // ================================================================= Metadatos
+
+    @Test
+    void readsDatabaseInfo() {
+        DatabaseInfo info = db.getDatabaseInfo();
+        assertEquals(expectedProductName(), info.productName());
+        assertFalse(info.productVersion().isBlank());
+        assertFalse(info.driverName().isBlank());
+        assertFalse(info.driverVersion().isBlank());
+    }
+
+    @Test
+    void listsOnlyUserTables() {
+        db.executeUpdate("CREATE TABLE contador (id INTEGER PRIMARY KEY)");
+        try {
+            assertEquals(List.of("contador", "pedidos", "usuarios"), db.listTables());
+        } finally {
+            db.executeUpdate("DROP TABLE contador");
+        }
+    }
+
+    @Test
+    void describesColumnsAndKeys() {
+        TableMetadata pedidos = db.describeTable("pedidos");
+        assertEquals("pedidos", pedidos.name());
+        assertEquals(List.of("id", "usuario_id", "total"), pedidos.columns().stream().map(ColumnMetadata::name).toList());
+        assertEquals(List.of("id"), pedidos.primaryKeyColumns());
+        assertTrue(pedidos.isPrimaryKey("ID"));
+
+        ColumnMetadata usuarioId = pedidos.columns().get(1);
+        assertFalse(usuarioId.nullable());
+        assertTrue(usuarioId.typeName().toLowerCase().startsWith("int"), usuarioId.typeName());
+        assertTrue(pedidos.columns().get(2).nullable());
+
+        assertEquals(1, pedidos.foreignKeys().size());
+        ForeignKeyMetadata fk = pedidos.foreignKeys().get(0);
+        assertEquals("usuario_id", fk.column());
+        assertEquals("usuarios", fk.referencedTable());
+        assertEquals("id", fk.referencedColumn());
+
+        TableMetadata usuarios = db.describeTable("usuarios");
+        assertTrue(usuarios.foreignKeys().isEmpty());
+        ColumnMetadata nombre = usuarios.columns().get(1);
+        assertTrue(nombre.typeName().toLowerCase().contains("varchar"), nombre.typeName());
+        assertEquals(100, nombre.size());
+    }
+
+    @Test
+    void tableNamesAreMatchedIgnoringCase() {
+        assertEquals("usuarios", db.describeTable("USUARIOS").name());
+    }
+
+    @Test
+    void underscoreInNameIsNotAWildcard() {
+        db.executeUpdate("CREATE TABLE a_b (x INTEGER)");
+        db.executeUpdate("CREATE TABLE axb (y INTEGER, z INTEGER)");
+        try {
+            assertEquals(List.of("x"), db.describeTable("a_b").columns().stream().map(ColumnMetadata::name).toList());
+        } finally {
+            db.executeUpdate("DROP TABLE a_b");
+            db.executeUpdate("DROP TABLE axb");
+        }
+    }
+
+    @Test
+    void unknownTableFails() {
+        MetadataException e = assertThrows(MetadataException.class, () -> db.describeTable("no_existe"));
+        assertTrue(e.getMessage().contains("no existe"));
+    }
+
+    @Test
+    void metadataRequiresConnection() {
+        db.disconnect();
+        assertThrows(ConnectionException.class, db::listTables);
+        db.connect(validConfig());
     }
 }
