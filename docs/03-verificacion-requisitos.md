@@ -227,6 +227,70 @@ pestañas con ambos gestores (y de nuevo con el `.jar` ejecutable final).
 
 ---
 
+## Cómo comprobar el desacoplamiento uno mismo
+
+Que el proyecto esté desacoplado no depende de lo que diga este documento: se puede comprobar de
+cuatro formas independientes.
+
+### 1. Análisis del código compilado con `jdeps` (herramienta incluida en el JDK)
+
+`jdeps` lee los `.class`, no el código fuente, así que detecta cualquier dependencia real.
+Tras compilar (`.\mvnw.cmd clean install`), en PowerShell:
+
+```powershell
+# ¿Qué usa la GUI del componente, aparte de la API pública? Debe salir SOLO DBComponentFactory.
+jdeps --multi-release 17 -verbose:class dbcomponent-gui\target\classes | Select-String -- "->" | Select-String -NotMatch -- "-> (java\.|javax\.|com\.dbcomponent\.gui|com\.dbcomponent\.api)"
+
+# ¿Usa el núcleo Swing, AWT, JavaFX o clases de un driver concreto? No debe salir nada.
+jdeps --multi-release 17 -verbose:package dbcomponent-core\target\classes | Select-String -- "-> (javax\.swing|java\.awt|javafx|org\.postgresql|org\.sqlite)"
+```
+
+Resultado obtenido:
+
+| Comprobación | Resultado |
+|--------------|-----------|
+| Paquetes externos que usa el núcleo | Solo `java.*` (incluido `java.sql`) y Jackson. **Ni Swing/AWT ni clases de PostgreSQL/SQLite.** |
+| Paquetes del componente que usa la GUI | `api`, `api.exception`, `api.metadata`, `api.model` y **una** clase de `core`: `DBComponentFactory`, solo desde `DemoApplication`. |
+| La GUI usa `java.sql`, Jackson o drivers | **0** referencias. |
+
+### 2. Pruebas de arquitectura (se ejecutan en cada `mvnw test`)
+
+`CoreArchitectureTest` y `gui.ArchitectureTest` analizan los `import` **y** los nombres completos
+escritos sin import (ignorando comentarios y textos). Para demostrar que funcionan se introdujeron a
+propósito, en una copia del proyecto, cinco violaciones; **todas fueron detectadas**:
+
+| Violación introducida | Mensaje de la prueba |
+|-----------------------|----------------------|
+| El núcleo muestra un diálogo con `javax.swing.JOptionPane` (sin import) | `ConnectionManager.java usa javax.swing.JOptionPane` |
+| Un panel importa `java.sql.Connection` | `SqlQueryPanel.java usa java.sql.Connection` |
+| La GUI usa `com.dbcomponent.query.NamedQueryRegistry` (sin import) | `NamedQueryPanel.java usa com.dbcomponent.query.NamedQueryRegistry` |
+| `api.QueryResult` importa `connection.ConnectionManager` | `QueryResult.java usa com.dbcomponent.connection.ConnectionManager` |
+| `MetadataReader` pregunta si el adaptador es `PostgreSQLAdapter` | `Clases fuera de 'adapter' que conocen un gestor concreto: [MetadataReader.java]` |
+
+### 3. El componente existe sin la aplicación
+
+En una copia del proyecto se **borró el módulo `dbcomponent-gui`** por completo: el componente
+compila, genera `dbcomponent-core-1.0.0.jar` y pasa todas sus pruebas.
+
+### 4. Otra aplicación lo usa sin GUI
+
+El ejemplo de consola del [README](../README.md#usar-el-componente-desde-otra-aplicación) usa el
+mismo jar sin ninguna interfaz gráfica (verificado: conecta, consulta, ejecuta Named Queries,
+una transacción, carga el modelo y lee metadatos).
+
+### Qué acoplamientos quedan (y por qué son correctos)
+
+"Desacoplado" no significa "sin ninguna dependencia": significa que cada parte depende solo de
+**contratos estables** y no de implementaciones.
+
+| Dependencia que existe | Por qué es aceptable |
+|------------------------|----------------------|
+| La GUI depende del paquete `api` | Es el contrato público: cualquier aplicación necesita conocerlo para usar el componente. |
+| `DemoApplication` conoce `DBComponentFactory` | Es la raíz de composición: **un único punto** crea el componente; el resto de la GUI solo ve interfaces. |
+| El núcleo usa Jackson | Es un detalle interno (lectura de JSON/YAML): no aparece en la API pública (`publicApiDependsOnlyOnItself`). |
+| El núcleo depende de `java.sql` | Es la API estándar JDBC exigida por el enunciado, no un gestor concreto. |
+| `dbcomponent-core` trae ambos drivers en alcance `runtime` | Comodidad para el usuario del jar; el código no los importa (los adaptadores solo conocen el **nombre** de la clase del driver para comprobar que está disponible). |
+
 ## Limitaciones conocidas (decisiones conscientes)
 
 | Limitación | Motivo / alternativa |
