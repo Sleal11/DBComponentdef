@@ -36,8 +36,26 @@ DBComponentdef/
 │       └── datamodel/       carga y validación de Model.yml
 ├── dbcomponent-gui/         APLICACIÓN DE DEMOSTRACIÓN (Swing)
 │   └── src/main/resources/  Queries.json y Model.yml de ejemplo
+├── subastas-protocolo/      SIMULACRO DE SUBASTAS: contrato y mensajes JSON
+├── subastas-servidor/       servidor por sockets que guarda todo con DBComponent
+├── subastas-cliente/        cliente Swing (solo habla el protocolo)
 └── docs/                    diseño, implementación, verificación, UML y capturas
 ```
+
+## Simulacro de subastas (puesta a prueba del componente)
+
+Sistema de subastas al estilo de eBay, **cliente-servidor por sockets TCP**, cuyo servidor guarda
+todo con DBComponent (PostgreSQL o SQLite). Todo el proceso —transcripción de las instrucciones,
+requisitos, decisiones, etapas, pruebas y capturas— está en
+[docs/subastas/BITACORA-SUBASTAS.md](docs/subastas/BITACORA-SUBASTAS.md).
+
+```bash
+./mvnw -DskipTests package
+java -jar subastas-servidor/target/subastas-servidor.jar                  # servidor (ventana)
+java -jar subastas-cliente/target/subastas-cliente.jar --usuario ana     # cada cliente
+```
+
+![Cliente de subastas](docs/subastas/capturas/cliente-2-simulador.png)
 
 ## Requisitos
 
@@ -170,3 +188,4 @@ registrada en un `AdapterRegistry`, sin modificar el componente. Ver
 | [03 — Verificación de requisitos](docs/03-verificacion-requisitos.md) | Cada punto del enunciado frente al código y las pruebas |
 | [docs/uml/](docs/uml/) | Diagramas UML en SVG |
 | [docs/capturas/](docs/capturas/) | Capturas de la aplicación con SQLite y PostgreSQL |
+| [Simulacro de subastas](docs/subastas/BITACORA-SUBASTAS.md) | Bitácora completa del sistema de subastas que pone a prueba el componente |
