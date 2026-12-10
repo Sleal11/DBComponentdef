@@ -23,16 +23,6 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * Sección 4: demostración de transacciones con {@code COMMIT} y {@code ROLLBACK}.
- *
- * <ul>
- *   <li><b>Modo explícito</b>: botones BEGIN / COMMIT / ROLLBACK y sentencias sueltas entre medias.</li>
- *   <li><b>Modo automático</b>: un guion de varias sentencias se ejecuta con
- *       {@link TransactionOperations#executeInTransaction}; si alguna falla, se revierten todas.</li>
- * </ul>
- * Todas las acciones quedan registradas en el historial.
- */
 public final class TransactionPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -54,17 +44,13 @@ public final class TransactionPanel extends AbstractDemoPanel {
     private final JButton beginButton = new JButton("BEGIN");
     private final JButton commitButton = new JButton("COMMIT");
     private final JButton rollbackButton = new JButton("ROLLBACK");
-    private final JTextField statementField =
-            new JTextField("INSERT INTO usuarios (id, nombre) VALUES (200, 'Prueba explícita')", 50);
+    private final JTextField statementField = new JTextField(
+            "INSERT INTO usuarios (id, nombre) VALUES (200, 'Prueba explícita')", 50);
     private final JTextArea scriptArea = new JTextArea(EXAMPLE_SCRIPT, 7, 60);
     private final JTextField checkField = new JTextField("SELECT * FROM usuarios ORDER BY id", 40);
     private final JTextArea logArea = new JTextArea(8, 60);
     private final ResultTableModel resultModel = new ResultTableModel();
 
-    /**
-     * @param transactions operaciones de transacción del componente
-     * @param queries      operaciones de consulta (para ejecutar sentencias y verificar los datos)
-     */
     public TransactionPanel(TransactionOperations transactions, QueryOperations queries) {
         this.transactions = transactions;
         this.queries = queries;
@@ -137,7 +123,8 @@ public final class TransactionPanel extends AbstractDemoPanel {
         JPanel panel = new JPanel(new BorderLayout());
         panel.add(hint("1) Pulse BEGIN. 2) Ejecute una o varias sentencias. 3) Pulse \"Ver datos\": los cambios se "
                 + "ven dentro de la transacción. 4) Pulse ROLLBACK para descartarlos o COMMIT para guardarlos. "
-                + "En PostgreSQL, tras un error dentro de la transacción solo se admite ROLLBACK."), BorderLayout.NORTH);
+                + "En PostgreSQL, tras un error dentro de la transacción solo se admite ROLLBACK."),
+                BorderLayout.NORTH);
         JPanel top = new JPanel(new BorderLayout());
         top.add(rows, BorderLayout.NORTH);
         panel.add(top, BorderLayout.CENTER);

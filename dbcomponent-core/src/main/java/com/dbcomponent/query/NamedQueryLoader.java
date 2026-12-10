@@ -17,30 +17,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Lee y valida un archivo de consultas nombradas ({@code Queries.json}).
- *
- * <p>Formato (el del enunciado): un objeto JSON cuyas claves son los nombres y cuyos valores son
- * las sentencias SQL, con parámetros posicionales {@code ?}.</p>
- * <pre>{@code
- * {
- *   "listarUsuarios": "SELECT * FROM usuarios",
- *   "buscarUsuario":  "SELECT * FROM usuarios WHERE id = ?"
- * }
- * }</pre>
- *
- * <p>Esta clase solo sabe de JSON; no conoce la base de datos ni ejecuta nada.</p>
- */
 public final class NamedQueryLoader {
 
     private final ObjectMapper mapper = new ObjectMapper()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
 
-    /**
-     * @param file archivo JSON
-     * @return consultas por nombre, en el orden del archivo
-     * @throws NamedQueryException si el archivo no existe o no es válido
-     */
     public Map<String, String> load(Path file) {
         Objects.requireNonNull(file, "file");
         try (InputStream in = Files.newInputStream(file)) {
@@ -52,11 +33,6 @@ public final class NamedQueryLoader {
         }
     }
 
-    /**
-     * @param in flujo con el JSON (no se cierra)
-     * @return consultas por nombre, en el orden del archivo
-     * @throws NamedQueryException si el contenido no es válido
-     */
     public Map<String, String> load(InputStream in) {
         Objects.requireNonNull(in, "in");
         return load(in, "flujo de entrada");
@@ -100,7 +76,6 @@ public final class NamedQueryLoader {
         return queries;
     }
 
-    /** Evita que Jackson cierre el flujo de la aplicación. */
     private static final class NonClosingInputStream extends java.io.FilterInputStream {
         NonClosingInputStream(InputStream in) {
             super(in);
@@ -108,7 +83,6 @@ public final class NamedQueryLoader {
 
         @Override
         public void close() {
-            // el flujo pertenece a quien lo pasó
         }
     }
 }

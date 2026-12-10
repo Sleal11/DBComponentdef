@@ -2,13 +2,6 @@ package com.dbcomponent.datamodel;
 
 import java.util.List;
 
-/**
- * Estructura literal del archivo {@code Model.yml}, tal como la lee Jackson. Es interna: la
- * aplicación nunca la ve (recibe {@code com.dbcomponent.api.model.DataModel}).
- *
- * <p>Las propiedades desconocidas del YAML provocan un error, para detectar erratas como
- * {@code nulable}.</p>
- */
 final class ModelDocument {
 
     public String name;

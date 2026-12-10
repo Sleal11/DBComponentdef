@@ -12,26 +12,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Comprueba la coherencia interna de un {@link DataModel}. Acumula todos los errores encontrados.
- *
- * <p>Reglas:</p>
- * <ol>
- *   <li>El modelo tiene nombre y al menos una tabla.</li>
- *   <li>Cada tabla tiene nombre (único) y al menos una columna.</li>
- *   <li>Cada columna tiene nombre (único en su tabla) y tipo; la longitud, si existe, es positiva.</li>
- *   <li>Las columnas de la clave primaria existen en la tabla y no se repiten.</li>
- *   <li>Cada clave foránea indica columna local existente y una tabla y columna referenciadas que
- *       existen en el modelo.</li>
- * </ol>
- */
 public final class DataModelValidator {
 
-    /**
-     * @param model  modelo a validar
-     * @param source origen (para el mensaje de error)
-     * @throws DataModelException con todos los errores si el modelo no es válido
-     */
     public void validate(DataModel model, String source) {
         List<String> errors = new ArrayList<>();
         if (isBlank(model.name())) {

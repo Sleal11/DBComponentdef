@@ -24,9 +24,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Carga e interpretación de Model.yml (no necesita base de datos).
- */
 class DataModelLoaderTest {
 
     private final DataModelLoader loader = new DataModelLoader();

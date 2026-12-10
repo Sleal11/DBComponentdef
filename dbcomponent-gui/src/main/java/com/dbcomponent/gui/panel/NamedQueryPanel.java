@@ -22,12 +22,6 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Set;
 
-/**
- * Sección 3: cargar {@code Queries.json} y ejecutar sus consultas por nombre.
- *
- * <p>La GUI solo conoce los <b>nombres</b> de las consultas y cuántos parámetros esperan; nunca ve
- * su SQL.</p>
- */
 public final class NamedQueryPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -43,9 +37,6 @@ public final class NamedQueryPanel extends AbstractDemoPanel {
     private final ResultTableModel resultModel = new ResultTableModel();
     private final JLabel statusLabel = new JLabel(" ");
 
-    /**
-     * @param queries operaciones de consulta del componente
-     */
     public NamedQueryPanel(QueryOperations queries) {
         this.queries = queries;
 

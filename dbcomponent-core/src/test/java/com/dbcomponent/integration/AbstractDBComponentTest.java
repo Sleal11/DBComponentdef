@@ -28,26 +28,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Pruebas de integración comunes a todos los gestores.
- *
- * <p>Cada subclase solo aporta la configuración de conexión de su gestor; los casos de prueba se
- * heredan, de modo que todo se verifica igual en PostgreSQL y en SQLite.</p>
- */
 abstract class AbstractDBComponentTest {
 
     protected DBComponent db;
 
-    /** @return configuración válida para el gestor probado */
     protected abstract ConnectionConfig validConfig();
 
-    /** @return configuración con la que la conexión debe fallar */
     protected abstract ConnectionConfig failingConfig();
 
-    /** @return identificador esperado del gestor */
     protected abstract String expectedDatabaseType();
 
-    /** @return nombre del producto que informa DatabaseMetaData */
     protected abstract String expectedProductName();
 
     @BeforeEach
@@ -69,7 +59,6 @@ abstract class AbstractDBComponentTest {
         db.close();
     }
 
-    /** Crea las tablas de prueba (SQL válido en ambos gestores). */
     protected void createSchema() {
         db.executeUpdate("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, nombre VARCHAR(100) NOT NULL, "
                 + "email VARCHAR(150))");
@@ -77,7 +66,6 @@ abstract class AbstractDBComponentTest {
                 + "usuario_id INTEGER NOT NULL REFERENCES usuarios(id), total DECIMAL(10,2))");
     }
 
-    /** Borra las tablas de prueba. */
     protected void dropSchema() {
         db.executeUpdate("DROP TABLE IF EXISTS pedidos");
         db.executeUpdate("DROP TABLE IF EXISTS usuarios");
@@ -94,8 +82,6 @@ abstract class AbstractDBComponentTest {
     private boolean isTransactionActiveSafe() {
         return db.isTransactionActive();
     }
-
-    // ================================================================= Conexión / desconexión
 
     @Test
     void connectsAndDisconnects() {
@@ -147,8 +133,6 @@ abstract class AbstractDBComponentTest {
         assertTrue(db.isConnected());
         assertEquals(true, db.isConnected());
     }
-
-    // ================================================================= Consultas SQL
 
     @Test
     void insertsAndQueriesWithParameters() {
@@ -237,8 +221,6 @@ abstract class AbstractDBComponentTest {
         db.connect(validConfig());
     }
 
-    // ================================================================= Named queries
-
     private void loadTestQueries() {
         try (InputStream in = getClass().getResourceAsStream("/Queries.json")) {
             db.loadNamedQueries(in);
@@ -276,8 +258,6 @@ abstract class AbstractDBComponentTest {
         assertTrue(db.getNamedQueryNames().isEmpty());
     }
 
-    // ================================================================= Transacciones
-
     @Test
     void explicitCommitPersistsChanges() {
         assertFalse(db.isTransactionActive());
@@ -289,7 +269,6 @@ abstract class AbstractDBComponentTest {
         assertFalse(db.isTransactionActive());
         assertEquals(2, countUsers());
 
-        // Tras desconectar y reconectar, los datos siguen ahí.
         db.disconnect();
         db.connect(validConfig());
         assertEquals(2, countUsers());
@@ -325,13 +304,12 @@ abstract class AbstractDBComponentTest {
         insertUser(1, "Ana");
         QueryExecutionException e = assertThrows(QueryExecutionException.class, () -> db.executeInTransaction(ops -> {
             ops.executeUpdate("INSERT INTO usuarios (id, nombre) VALUES (?, ?)", 2, "Luis");
-            ops.executeUpdate("INSERT INTO pedidos (id, usuario_id) VALUES (?, ?)", 10, 999); // FK inválida
+            ops.executeUpdate("INSERT INTO pedidos (id, usuario_id) VALUES (?, ?)", 10, 999);
             return null;
         }));
         assertTrue(e.getMessage().contains("Error al ejecutar"));
         assertFalse(db.isTransactionActive());
         assertEquals(1, countUsers(), "el INSERT de Luis se revirtió");
-        // El componente sigue utilizable con normalidad.
         insertUser(3, "Eva");
         assertEquals(2, countUsers());
     }
@@ -381,10 +359,6 @@ abstract class AbstractDBComponentTest {
         db.connect(validConfig());
     }
 
-    /**
-     * Tras un error dentro de una transacción explícita, PostgreSQL rechaza más sentencias hasta el
-     * ROLLBACK, mientras que SQLite permite continuar. En ambos el ROLLBACK deja todo consistente.
-     */
     @Test
     void rollbackAfterErrorInsideExplicitTransaction() {
         db.beginTransaction();
@@ -393,8 +367,6 @@ abstract class AbstractDBComponentTest {
         db.rollback();
         assertEquals(0, countUsers());
     }
-
-    // ================================================================= Metadatos
 
     @Test
     void readsDatabaseInfo() {

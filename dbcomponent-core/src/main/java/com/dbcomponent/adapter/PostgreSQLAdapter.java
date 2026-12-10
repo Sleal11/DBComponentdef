@@ -5,25 +5,9 @@ import com.dbcomponent.api.DatabaseDescriptor;
 
 import java.util.Properties;
 
-/**
- * Adaptador para PostgreSQL.
- *
- * <p>Particularidades que resuelve:</p>
- * <ul>
- *   <li>Requiere servidor ({@code host}), base de datos y usuario; puerto por defecto 5432.</li>
- *   <li>URL {@code jdbc:postgresql://host:puerto/base}.</li>
- *   <li>Las tablas de usuario se buscan en el esquema {@code public}.</li>
- *   <li>{@code stringtype=unspecified}: los parámetros de texto se envían sin tipo, de modo que el
- *       servidor los convierte según la columna (p. ej. {@code '2024-01-31'} a {@code DATE}). Así una
- *       aplicación genérica puede pasar valores escritos por el usuario como texto. Puede
- *       redefinirse con {@code ConnectionConfig.Builder#property}.</li>
- * </ul>
- */
 public class PostgreSQLAdapter extends AbstractDatabaseAdapter {
 
-    /** Identificador usado en {@link ConnectionConfig#getDatabaseType()}. */
     public static final String ID = "postgresql";
-    /** Puerto estándar de PostgreSQL. */
     public static final int DEFAULT_PORT = 5432;
 
     private static final DatabaseDescriptor DESCRIPTOR =

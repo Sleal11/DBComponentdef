@@ -24,10 +24,6 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.List;
 
-/**
- * Sección 6: metadatos de la base de datos conectada (gestor, versión, tablas, columnas, tipos,
- * clave primaria y claves foráneas).
- */
 public final class MetadataPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -44,9 +40,6 @@ public final class MetadataPanel extends AbstractDemoPanel {
             readOnlyModel("Restricción", "Columna", "Tabla referenciada", "Columna referenciada");
     private final JButton refreshButton = new JButton("Actualizar");
 
-    /**
-     * @param metadata operaciones de metadatos del componente
-     */
     public MetadataPanel(MetadataOperations metadata) {
         this.metadata = metadata;
 
@@ -102,7 +95,6 @@ public final class MetadataPanel extends AbstractDemoPanel {
         }
     }
 
-    /** Al abrir la pestaña se vuelven a leer los metadatos: las tablas pueden haber cambiado. */
     @Override
     public void onShown() {
         if (refreshButton.isEnabled()) {

@@ -14,29 +14,22 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Verifica automáticamente las reglas de diseño del componente leyendo los {@code import} del
- * código fuente. Si alguien rompe el desacoplamiento, esta prueba falla.
- */
 class CoreArchitectureTest {
 
     private static final Path SOURCES = Path.of("src/main/java/com/dbcomponent");
     private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+)", Pattern.MULTILINE);
 
-    /** El componente no depende de ninguna tecnología de interfaz gráfica. */
     @Test
     void coreDoesNotDependOnAnyUserInterface() throws IOException {
         assertNoImports(SOURCES, (file, imp) -> imp.startsWith("javax.swing") || imp.startsWith("java.awt")
                 || imp.startsWith("javafx"));
     }
 
-    /** El núcleo solo usa la API estándar java.sql: los drivers se cargan dinámicamente. */
     @Test
     void coreDoesNotDependOnConcreteJdbcDrivers() throws IOException {
         assertNoImports(SOURCES, (file, imp) -> imp.startsWith("org.postgresql") || imp.startsWith("org.sqlite"));
     }
 
-    /** El contrato público no depende de las implementaciones internas ni de JDBC. */
     @Test
     void publicApiDependsOnlyOnItself() throws IOException {
         assertNoImports(SOURCES.resolve("api"), (file, imp) ->
@@ -44,7 +37,6 @@ class CoreArchitectureTest {
                         || imp.startsWith("java.sql") || imp.startsWith("com.fasterxml"));
     }
 
-    /** La lectura de archivos (JSON y YAML) está separada de la lógica de conexión. */
     @Test
     void fileReadingIsSeparatedFromDatabaseAccess() throws IOException {
         BiPredicate<Path, String> usesDatabase = (file, imp) -> imp.startsWith("java.sql")
@@ -54,7 +46,6 @@ class CoreArchitectureTest {
         assertNoImports(SOURCES.resolve("query/NamedQueryRegistry.java"), usesDatabase);
     }
 
-    /** Solo los adaptadores saben de gestores concretos: el resto no menciona sus clases. */
     @Test
     void onlyAdaptersKnowConcreteDatabases() throws IOException {
         List<String> violations = new ArrayList<>();

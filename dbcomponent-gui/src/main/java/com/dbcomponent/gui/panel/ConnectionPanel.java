@@ -24,14 +24,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Sección 1: seleccionar gestor, introducir los datos de conexión y conectar/desconectar.
- *
- * <p>La lista de gestores no está escrita en la GUI: se obtiene de
- * {@link ConnectionOperations#getSupportedDatabases()}. Si el componente incorpora un gestor
- * nuevo, aparece aquí sin modificar este panel. Los campos se habilitan según el gestor sea de
- * servidor o de archivo ({@link DatabaseDescriptor#fileBased()}).</p>
- */
 public final class ConnectionPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -55,10 +47,6 @@ public final class ConnectionPanel extends AbstractDemoPanel {
     private final List<JComponent> serverFields = new ArrayList<>();
     private final List<JComponent> fileFields = new ArrayList<>();
 
-    /**
-     * @param connection         operaciones de conexión del componente
-     * @param connectionListener se invoca tras conectar o desconectar
-     */
     public ConnectionPanel(ConnectionOperations connection, Runnable connectionListener) {
         this.connection = connection;
         this.connectionListener = connectionListener;
@@ -75,7 +63,7 @@ public final class ConnectionPanel extends AbstractDemoPanel {
         disconnectButton.addActionListener(e -> disconnect());
 
         if (databaseCombo.getItemCount() > 1) {
-            selectById("sqlite");   // SQLite por defecto: funciona sin instalar nada
+            selectById("sqlite");
         }
         updateFields();
         onConnectionChanged(false);
@@ -151,7 +139,6 @@ public final class ConnectionPanel extends AbstractDemoPanel {
         }
     }
 
-    /** Habilita los campos que necesita el gestor seleccionado. */
     private void updateFields() {
         DatabaseDescriptor descriptor = selected();
         boolean editable = !connection.isConnected();

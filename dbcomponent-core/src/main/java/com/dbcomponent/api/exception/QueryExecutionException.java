@@ -1,9 +1,5 @@
 package com.dbcomponent.api.exception;
 
-/**
- * Error al ejecutar una sentencia SQL (sintaxis inválida, restricción violada, número de
- * parámetros incorrecto...). Conserva el SQL que falló para facilitar el diagnóstico.
- */
 public class QueryExecutionException extends DBComponentException {
 
     private static final long serialVersionUID = 1L;
@@ -20,7 +16,6 @@ public class QueryExecutionException extends DBComponentException {
         this.sql = sql;
     }
 
-    /** @return sentencia SQL que provocó el error (puede ser {@code null}) */
     public String getSql() {
         return sql;
     }

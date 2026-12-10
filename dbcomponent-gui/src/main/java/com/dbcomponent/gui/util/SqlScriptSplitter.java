@@ -3,26 +3,18 @@ package com.dbcomponent.gui.util;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Divide un guion SQL en sentencias separadas por {@code ;}, sin cortar dentro de textos entre
- * comillas ni comentarios. Descarta los fragmentos que solo contienen comentarios.
- */
 public final class SqlScriptSplitter {
 
     private SqlScriptSplitter() {
     }
 
-    /**
-     * @param script texto con una o varias sentencias
-     * @return sentencias, sin el {@code ;} final
-     */
     public static List<String> split(String script) {
         List<String> statements = new ArrayList<>();
         if (script == null) {
             return statements;
         }
         StringBuilder current = new StringBuilder();
-        StringBuilder meaningful = new StringBuilder();   // contenido sin comentarios
+        StringBuilder meaningful = new StringBuilder();
         int i = 0;
         int n = script.length();
         while (i < n) {

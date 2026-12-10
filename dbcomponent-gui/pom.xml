@@ -10,10 +10,6 @@
         <version>1.0.0</version>
     </parent>
 
-    <!--
-        APLICACIÓN DE DEMOSTRACIÓN (Swing). Usa el componente como una dependencia más,
-        igual que lo haría cualquier otra aplicación.
-    -->
     <artifactId>dbcomponent-gui</artifactId>
     <name>DBComponent (aplicación de demostración)</name>
 
@@ -35,7 +31,6 @@
 
     <build>
         <plugins>
-            <!-- mvn -pl dbcomponent-gui exec:java  → ejecuta la aplicación -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -43,7 +38,6 @@
                     <mainClass>${main.class}</mainClass>
                 </configuration>
             </plugin>
-            <!-- Genera target/dbcomponent-demo.jar ejecutable con todas las dependencias. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -63,7 +57,6 @@
                                         <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
                                     </manifestEntries>
                                 </transformer>
-                                <!-- Fusiona META-INF/services/java.sql.Driver de ambos drivers JDBC. -->
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>
                             <filters>

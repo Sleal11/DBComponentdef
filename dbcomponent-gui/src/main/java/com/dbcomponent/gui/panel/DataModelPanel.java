@@ -24,10 +24,6 @@ import java.awt.FlowLayout;
 import java.io.InputStream;
 import java.nio.file.Path;
 
-/**
- * Sección 5: cargar el modelo de datos YAML y mostrar su interpretación en forma de árbol.
- * Si el archivo es inválido, se listan todos los errores encontrados. No requiere conexión.
- */
 public final class DataModelPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -38,9 +34,6 @@ public final class DataModelPanel extends AbstractDemoPanel {
     private final JTextArea messagesArea = new JTextArea(6, 60);
     private final JLabel sourceLabel = new JLabel("No se ha cargado ningún archivo.");
 
-    /**
-     * @param dataModel operaciones de modelo de datos del componente
-     */
     public DataModelPanel(DataModelOperations dataModel) {
         this.dataModel = dataModel;
 
@@ -116,7 +109,6 @@ public final class DataModelPanel extends AbstractDemoPanel {
         }
     }
 
-    /** Construye el árbol: modelo → tablas → columnas / clave primaria / claves foráneas. */
     static DefaultMutableTreeNode buildTree(DataModel model) {
         DefaultMutableTreeNode root = new DefaultMutableTreeNode("Modelo: " + model.name()
                 + (model.version() == null ? "" : "  (versión " + model.version() + ")"));

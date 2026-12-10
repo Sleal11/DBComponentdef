@@ -6,21 +6,11 @@ import com.dbcomponent.core.DBComponentFactory;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
-/**
- * Punto de entrada de la aplicación de demostración.
- *
- * <p>Es la <b>raíz de composición</b>: el único lugar de la aplicación que conoce cómo se crea el
- * componente ({@link DBComponentFactory}). A partir de aquí todo se maneja a través de la interfaz
- * {@link DBComponent}.</p>
- */
 public final class DemoApplication {
 
     private DemoApplication() {
     }
 
-    /**
-     * @param args no se usan
-     */
     public static void main(String[] args) {
         DBComponent db = DBComponentFactory.create();
         SwingUtilities.invokeLater(() -> {
@@ -38,7 +28,6 @@ public final class DemoApplication {
                 }
             }
         } catch (ReflectiveOperationException | javax.swing.UnsupportedLookAndFeelException e) {
-            // Se mantiene el aspecto por defecto.
         }
     }
 }

@@ -14,10 +14,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * Comprueba que los archivos de ejemplo que incluye la aplicación son válidos y que todas las
- * consultas de Queries.json funcionan (en SQLite, sin necesidad de servidor).
- */
 class ExampleResourcesTest {
 
     @Test

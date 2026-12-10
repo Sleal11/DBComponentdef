@@ -16,31 +16,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.TreeMap;
 
-/**
- * Obtiene los metadatos de la base de datos conectada usando exclusivamente la API estándar
- * {@link DatabaseMetaData}.
- *
- * <p>Las diferencias entre gestores se resuelven por <b>polimorfismo</b> a través del adaptador
- * activo: {@link DatabaseAdapter#getMetadataSchema()} indica dónde buscar las tablas
- * ({@code public} en PostgreSQL, ninguno en SQLite) y {@link DatabaseAdapter#isSystemTable(String)}
- * descarta las tablas internas del gestor. Esta clase no contiene ningún {@code if} por gestor.</p>
- */
 public final class MetadataReader {
 
     private static final String[] TABLE_TYPES = {"TABLE"};
 
     private final ConnectionProvider connectionProvider;
 
-    /**
-     * @param connectionProvider origen de la conexión activa
-     */
     public MetadataReader(ConnectionProvider connectionProvider) {
         this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
     }
 
-    /**
-     * @return información del gestor y del driver
-     */
     public DatabaseInfo getDatabaseInfo() {
         try {
             DatabaseMetaData md = metaData();
@@ -51,9 +36,6 @@ public final class MetadataReader {
         }
     }
 
-    /**
-     * @return nombres de las tablas de usuario ordenados alfabéticamente
-     */
     public List<String> listTables() {
         DatabaseAdapter adapter = connectionProvider.getActiveAdapter();
         try {
@@ -74,11 +56,6 @@ public final class MetadataReader {
         }
     }
 
-    /**
-     * @param table nombre de la tabla
-     * @return columnas, clave primaria y claves foráneas
-     * @throws MetadataException si la tabla no existe
-     */
     public TableMetadata describeTable(String table) {
         String name = resolveTableName(table);
         String schema = connectionProvider.getActiveAdapter().getMetadataSchema();
@@ -91,10 +68,6 @@ public final class MetadataReader {
         }
     }
 
-    /**
-     * Busca el nombre real de la tabla: coincidencia exacta o, si no, una única coincidencia sin
-     * distinguir mayúsculas/minúsculas (PostgreSQL guarda los nombres en minúsculas).
-     */
     private String resolveTableName(String table) {
         if (table == null || table.isBlank()) {
             throw new MetadataException("Debe indicar el nombre de la tabla.");
@@ -113,12 +86,11 @@ public final class MetadataReader {
 
     private static List<ColumnMetadata> readColumns(DatabaseMetaData md, String schema, String table)
             throws SQLException {
-        // TreeMap por ORDINAL_POSITION: garantiza el orden de definición.
         TreeMap<Integer, ColumnMetadata> columns = new TreeMap<>();
         try (ResultSet rs = md.getColumns(null, schema, escape(md, table), "%")) {
             while (rs.next()) {
                 if (!table.equals(rs.getString("TABLE_NAME"))) {
-                    continue;   // '_' es comodín en los patrones de metadatos
+                    continue;
                 }
                 columns.put(rs.getInt("ORDINAL_POSITION"), new ColumnMetadata(
                         rs.getString("COLUMN_NAME"),

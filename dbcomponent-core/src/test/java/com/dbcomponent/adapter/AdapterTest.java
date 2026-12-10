@@ -19,9 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Pruebas de los adaptadores y del registro que no necesitan una base de datos real.
- */
 class AdapterTest {
 
     @Test
@@ -68,7 +65,6 @@ class AdapterTest {
     @Test
     void postgresqlUnreachableServerFails() {
         DBComponent db = DBComponentFactory.create();
-        // Puerto 1 en localhost: nadie escucha, la conexión se rechaza inmediatamente.
         ConnectionException e = assertThrows(ConnectionException.class, () -> db.connect(
                 ConnectionConfig.builder("postgresql").host("127.0.0.1").port(1)
                         .database("d").username("u").password("p").build()));
@@ -110,7 +106,6 @@ class AdapterTest {
         assertNull(adapter.getMetadataSchema());
     }
 
-    /** Demuestra la extensibilidad: un gestor nuevo se registra sin modificar el componente. */
     @Test
     void newDatabaseCanBeRegisteredWithoutChangingCore() {
         AbstractDatabaseAdapter fake = new AbstractDatabaseAdapter() {

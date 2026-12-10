@@ -9,39 +9,20 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Objects;
 
-/**
- * Abre, mantiene y cierra la única conexión activa del componente.
- *
- * <p>No sabe nada de PostgreSQL ni de SQLite: obtiene del {@link AdapterRegistry} el
- * {@link DatabaseAdapter} correspondiente y le delega la apertura (polimorfismo).</p>
- */
 public final class ConnectionManager implements ConnectionProvider {
 
     private final AdapterRegistry registry;
     private Connection connection;
     private DatabaseAdapter activeAdapter;
 
-    /**
-     * @param registry gestores disponibles
-     */
     public ConnectionManager(AdapterRegistry registry) {
         this.registry = Objects.requireNonNull(registry, "registry");
     }
 
-    /**
-     * @return gestores disponibles
-     */
     public AdapterRegistry getRegistry() {
         return registry;
     }
 
-    /**
-     * Abre una conexión.
-     *
-     * @param config parámetros de conexión
-     * @throws ConnectionException si ya hay una conexión, el gestor no existe, faltan parámetros o
-     *                             la base de datos rechaza la conexión
-     */
     public void connect(ConnectionConfig config) {
         Objects.requireNonNull(config, "config");
         synchronized (this) {
@@ -52,8 +33,6 @@ public final class ConnectionManager implements ConnectionProvider {
         DatabaseAdapter adapter = registry.get(config.getDatabaseType());
         Connection opened;
         try {
-            // Se abre fuera del bloqueo: una conexión de red puede tardar y no debe bloquear a
-            // quien solo consulta el estado (por ejemplo, una interfaz gráfica).
             opened = adapter.openConnection(config);
         } catch (SQLException e) {
             throw new ConnectionException("No se pudo conectar a " + adapter.getDescriptor().displayName()
@@ -73,15 +52,9 @@ public final class ConnectionManager implements ConnectionProvider {
         try {
             connection.close();
         } catch (SQLException ignored) {
-            // La conexión sobrante se descarta igualmente.
         }
     }
 
-    /**
-     * Cierra la conexión. Si hay una transacción pendiente, primero la revierte. Es idempotente.
-     *
-     * @throws ConnectionException si el cierre falla (el estado queda igualmente "desconectado")
-     */
     public synchronized void disconnect() {
         if (connection == null) {
             return;
@@ -92,7 +65,7 @@ public final class ConnectionManager implements ConnectionProvider {
         SQLException failure = null;
         try {
             if (!toClose.isClosed() && !toClose.getAutoCommit()) {
-                toClose.rollback();   // nunca se confirma trabajo de forma implícita
+                toClose.rollback();
             }
         } catch (SQLException e) {
             failure = e;

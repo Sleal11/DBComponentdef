@@ -5,18 +5,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Convierte el texto que el usuario escribe en el campo "Parámetros" en valores Java.
- *
- * <p>Formato: valores separados por comas.</p>
- * <ul>
- *   <li>{@code 'texto'} → texto (las comillas permiten incluir comas; {@code ''} es una comilla)</li>
- *   <li>{@code 42} → número entero; {@code 3.14} → número decimal</li>
- *   <li>{@code true}/{@code false} → booleano; {@code null} → NULL</li>
- *   <li>cualquier otra cosa → texto tal cual</li>
- * </ul>
- * Ejemplo: {@code 1, 'Pérez, Ana', null, 25.50}
- */
 public final class ParameterParser {
 
     private static final Pattern INTEGER = Pattern.compile("[-+]?\\d+");
@@ -25,11 +13,6 @@ public final class ParameterParser {
     private ParameterParser() {
     }
 
-    /**
-     * @param text texto escrito por el usuario
-     * @return valores en orden (vacío si el texto está en blanco)
-     * @throws IllegalArgumentException si hay una comilla sin cerrar
-     */
     public static Object[] parse(String text) {
         if (text == null || text.isBlank()) {
             return new Object[0];

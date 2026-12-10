@@ -13,11 +13,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Verifica automáticamente que la GUI está desacoplada del componente: solo puede usar su contrato
- * público ({@code com.dbcomponent.api.*}) y la fábrica (únicamente desde {@code DemoApplication}),
- * y nunca JDBC directamente.
- */
 class ArchitectureTest {
 
     private static final Pattern IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?([\\w.]+)", Pattern.MULTILINE);
@@ -42,7 +37,7 @@ class ArchitectureTest {
 
     private static boolean isAllowed(String imported, Path file) {
         if (imported.startsWith("java.sql") || imported.startsWith("javax.sql")) {
-            return false;   // la GUI no usa JDBC
+            return false;
         }
         if (!imported.startsWith("com.dbcomponent.")) {
             return true;

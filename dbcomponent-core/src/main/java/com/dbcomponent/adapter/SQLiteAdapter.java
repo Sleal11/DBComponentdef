@@ -12,23 +12,8 @@ import java.sql.Statement;
 import java.util.Locale;
 import java.util.Properties;
 
-/**
- * Adaptador para SQLite.
- *
- * <p>Particularidades que resuelve:</p>
- * <ul>
- *   <li>La base de datos es un archivo local: solo se necesita su ruta en
- *       {@link ConnectionConfig#getDatabase()} (o {@code :memory:}). Si el archivo no existe, SQLite
- *       lo crea; la carpeta, en cambio, debe existir.</li>
- *   <li>No hay usuario ni contraseña: se ignoran.</li>
- *   <li>Las claves foráneas vienen <b>desactivadas</b> por defecto en SQLite; se activan en cada
- *       conexión con {@code PRAGMA foreign_keys = ON} para que se comporte como PostgreSQL.</li>
- *   <li>No hay esquemas, y las tablas internas empiezan por {@code sqlite_}.</li>
- * </ul>
- */
 public class SQLiteAdapter extends AbstractDatabaseAdapter {
 
-    /** Identificador usado en {@link ConnectionConfig#getDatabaseType()}. */
     public static final String ID = "sqlite";
 
     private static final String MEMORY = ":memory:";
@@ -68,7 +53,6 @@ public class SQLiteAdapter extends AbstractDatabaseAdapter {
         return "jdbc:sqlite:" + config.getDatabase().trim();
     }
 
-    /** SQLite no usa usuario ni contraseña: solo se pasan las propiedades adicionales. */
     @Override
     protected Properties buildProperties(ConnectionConfig config) {
         Properties properties = new Properties();

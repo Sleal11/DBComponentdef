@@ -10,19 +10,10 @@
         <version>1.0.0</version>
     </parent>
 
-    <!--
-        EL COMPONENTE. Se empaqueta como un .jar que cualquier aplicación Java puede usar.
-        No depende de Swing/JavaFX ni de ninguna aplicación concreta.
-    -->
     <artifactId>dbcomponent-core</artifactId>
     <name>DBComponent (componente)</name>
 
     <dependencies>
-        <!--
-            Drivers JDBC con alcance "runtime": el código del componente NO importa ninguna clase
-            de PostgreSQL ni de SQLite (solo java.sql). Los drivers se cargan dinámicamente.
-            Se propagan a las aplicaciones que usen el componente.
-        -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
@@ -34,7 +25,6 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Lectura de Queries.json (JSON) y Model.yml (YAML) con la misma biblioteca. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>

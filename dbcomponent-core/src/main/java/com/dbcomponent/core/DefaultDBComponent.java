@@ -23,10 +23,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Implementación de la fachada {@link DBComponent}. No contiene lógica JDBC propia: coordina y
- * delega en los servicios especializados de cada módulo.
- */
 final class DefaultDBComponent implements DBComponent {
 
     private final ConnectionManager connectionManager;
@@ -36,7 +32,6 @@ final class DefaultDBComponent implements DBComponent {
     private final TransactionManager transactionManager;
     private final DataModelLoader dataModelLoader = new DataModelLoader();
     private final MetadataReader metadataReader;
-    /** Vista restringida que reciben los bloques transaccionales: solo operaciones de consulta. */
     private final QueryOperations transactionalView = new QueryOperationsView(this);
 
     DefaultDBComponent(AdapterRegistry registry) {
@@ -45,8 +40,6 @@ final class DefaultDBComponent implements DBComponent {
         this.transactionManager = new TransactionManager(connectionManager);
         this.metadataReader = new MetadataReader(connectionManager);
     }
-
-    // ------------------------------------------------------------------ Conexión
 
     @Override
     public List<DatabaseDescriptor> getSupportedDatabases() {
@@ -73,8 +66,6 @@ final class DefaultDBComponent implements DBComponent {
         disconnect();
     }
 
-    // ------------------------------------------------------------------ Consultas
-
     @Override
     public QueryResult executeQuery(String sql, Object... params) {
         return queryExecutor.executeQuery(sql, params);
@@ -89,8 +80,6 @@ final class DefaultDBComponent implements DBComponent {
     public QueryResult execute(String sql, Object... params) {
         return queryExecutor.execute(sql, params);
     }
-
-    // ------------------------------------------------------------------ Consultas nombradas
 
     @Override
     public void loadNamedQueries(Path file) {
@@ -127,8 +116,6 @@ final class DefaultDBComponent implements DBComponent {
         return queryExecutor.execute(namedQueries.getSql(name), params);
     }
 
-    // ------------------------------------------------------------------ Transacciones
-
     @Override
     public void beginTransaction() {
         transactionManager.begin();
@@ -154,8 +141,6 @@ final class DefaultDBComponent implements DBComponent {
         return transactionManager.execute(callback, transactionalView);
     }
 
-    // ------------------------------------------------------------------ Modelo de datos
-
     @Override
     public DataModel loadDataModel(Path file) {
         return dataModelLoader.load(file);
@@ -165,8 +150,6 @@ final class DefaultDBComponent implements DBComponent {
     public DataModel loadDataModel(InputStream in) {
         return dataModelLoader.load(in);
     }
-
-    // ------------------------------------------------------------------ Metadatos
 
     @Override
     public DatabaseInfo getDatabaseInfo() {

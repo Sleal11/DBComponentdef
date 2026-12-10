@@ -20,12 +20,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ActionEvent;
 
-/**
- * Sección 2: escribir y ejecutar cualquier sentencia SQL y ver el resultado.
- *
- * <p>Usa {@link QueryOperations#execute}, que decide por sí mismo si la sentencia devuelve filas o
- * un recuento: la GUI no necesita analizar el SQL.</p>
- */
 public final class SqlQueryPanel extends AbstractDemoPanel {
 
     private static final long serialVersionUID = 1L;
@@ -36,9 +30,6 @@ public final class SqlQueryPanel extends AbstractDemoPanel {
     private final ResultTableModel resultModel = new ResultTableModel();
     private final JLabel statusLabel = new JLabel(" ");
 
-    /**
-     * @param queries operaciones de consulta del componente
-     */
     public SqlQueryPanel(QueryOperations queries) {
         this.queries = queries;
         sqlArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));

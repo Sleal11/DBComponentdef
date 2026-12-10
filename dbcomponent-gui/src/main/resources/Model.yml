@@ -1,5 +1,3 @@
-# Modelo de datos de ejemplo de la aplicación de demostración.
-# Formato documentado en docs/02-implementacion.md
 name: tienda
 version: "1.0"
 tables:
@@ -34,7 +32,6 @@ tables:
       - { name: precio, type: DECIMAL, nullable: false }
     primaryKey: [id]
 
-  # Clave primaria compuesta y dos claves foráneas
   - name: detalle_pedido
     columns:
       - { name: pedido_id, type: INTEGER, nullable: false }

@@ -8,13 +8,6 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * Envoltorio que expone únicamente {@link QueryOperations} de un componente.
- *
- * <p>Se entrega a los bloques de {@code executeInTransaction}: aunque el bloque intentara convertir
- * el objeto recibido a {@code DBComponent}, no podría, de modo que no puede desconectar ni
- * confirmar la transacción a mitad.</p>
- */
 final class QueryOperationsView implements QueryOperations {
 
     private final QueryOperations target;

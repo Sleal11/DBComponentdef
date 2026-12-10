@@ -6,18 +6,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
-/**
- * Parámetros de conexión, independientes del gestor. Inmutable; se construye con
- * {@link #builder(String)}.
- *
- * <p>Cada gestor usa solo los parámetros que necesita:</p>
- * <ul>
- *   <li><b>PostgreSQL</b>: {@code host}, {@code port} (opcional, 5432), {@code database},
- *       {@code username}, {@code password}.</li>
- *   <li><b>SQLite</b>: {@code database} = ruta del archivo (o {@code :memory:}).</li>
- * </ul>
- * <p>{@code properties} permite pasar propiedades adicionales propias del driver JDBC.</p>
- */
 public final class ConnectionConfig {
 
     private final String databaseType;
@@ -38,53 +26,38 @@ public final class ConnectionConfig {
         this.properties = Collections.unmodifiableMap(new LinkedHashMap<>(b.properties));
     }
 
-    /**
-     * Crea un constructor de configuración para el gestor indicado.
-     *
-     * @param databaseType identificador del gestor ({@code "postgresql"}, {@code "sqlite"}, ...);
-     *                     no distingue mayúsculas/minúsculas
-     * @return nuevo {@link Builder}
-     */
     public static Builder builder(String databaseType) {
         return new Builder(databaseType);
     }
 
-    /** @return identificador del gestor, en minúsculas */
     public String getDatabaseType() {
         return databaseType;
     }
 
-    /** @return servidor, o {@code null} */
     public String getHost() {
         return host;
     }
 
-    /** @return puerto, o {@code null} para usar el del gestor */
     public Integer getPort() {
         return port;
     }
 
-    /** @return nombre de la base de datos (o ruta del archivo en gestores basados en archivo), o {@code null} */
     public String getDatabase() {
         return database;
     }
 
-    /** @return usuario, o {@code null} */
     public String getUsername() {
         return username;
     }
 
-    /** @return contraseña, o {@code null} */
     public String getPassword() {
         return password;
     }
 
-    /** @return propiedades adicionales para el driver (no modificable) */
     public Map<String, String> getProperties() {
         return properties;
     }
 
-    /** No muestra la contraseña. */
     @Override
     public String toString() {
         return "ConnectionConfig{type=" + databaseType + ", host=" + host + ", port=" + port
@@ -92,7 +65,6 @@ public final class ConnectionConfig {
                 + ", password=" + (password == null ? "null" : "****") + "}";
     }
 
-    /** Constructor paso a paso de {@link ConnectionConfig}. */
     public static final class Builder {
         private final String databaseType;
         private String host;
@@ -132,13 +104,6 @@ public final class ConnectionConfig {
             return this;
         }
 
-        /**
-         * Añade una propiedad específica del driver JDBC.
-         *
-         * @param key   nombre de la propiedad
-         * @param value valor
-         * @return este builder
-         */
         public Builder property(String key, String value) {
             properties.put(Objects.requireNonNull(key, "key"), Objects.requireNonNull(value, "value"));
             return this;

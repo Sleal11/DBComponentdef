@@ -17,9 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Lectura y validación de Queries.json (sin base de datos).
- */
 class NamedQueryLoaderTest {
 
     private final NamedQueryLoader loader = new NamedQueryLoader();

@@ -13,14 +13,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Copia un {@link ResultSet} a un {@link QueryResult} en memoria, para poder cerrar el
- * {@code ResultSet} inmediatamente.
- *
- * <p>Los valores se convierten a tipos estándar de Java. Los tipos propios de un driver (por
- * ejemplo {@code PGobject} de PostgreSQL para JSON o intervalos) se convierten a texto, para que
- * ninguna clase de un driver concreto llegue a la aplicación.</p>
- */
 final class ResultSetMapper {
 
     QueryResult toQueryResult(ResultSet resultSet) throws SQLException {
@@ -63,8 +55,8 @@ final class ResultSetMapper {
         }
         String className = value.getClass().getName();
         if (className.startsWith("java.")) {
-            return value;   // String, Integer, Long, BigDecimal, Boolean, java.sql.Date, ...
+            return value;
         }
-        return value.toString();  // tipo propio del driver
+        return value.toString();
     }
 }

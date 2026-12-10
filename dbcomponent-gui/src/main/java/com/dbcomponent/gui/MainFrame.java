@@ -20,13 +20,6 @@ import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Ventana principal: una pestaña por sección del enunciado.
- *
- * <p>Cada panel recibe <b>solo la interfaz que necesita</b> del componente (segregación de
- * interfaces): por ejemplo, {@link MetadataPanel} recibe {@code MetadataOperations} y no podría
- * ejecutar un {@code COMMIT} aunque quisiera.</p>
- */
 public final class MainFrame extends JFrame {
 
     private static final long serialVersionUID = 1L;
@@ -35,9 +28,6 @@ public final class MainFrame extends JFrame {
     private final List<AbstractDemoPanel> panels = new ArrayList<>();
     private final JLabel statusBar = new JLabel();
 
-    /**
-     * @param db componente a demostrar
-     */
     public MainFrame(DBComponent db) {
         super("DBComponent — Aplicación de demostración");
         this.db = db;
@@ -77,7 +67,6 @@ public final class MainFrame extends JFrame {
         tabs.addTab(panel.getTitle(), panel);
     }
 
-    /** Notifica a todos los paneles (polimorfismo: cada uno reacciona a su manera). */
     private void connectionChanged() {
         boolean connected = db.isConnected();
         panels.forEach(panel -> panel.onConnectionChanged(connected));
@@ -90,12 +79,10 @@ public final class MainFrame extends JFrame {
                 error -> statusBar.setText("Conectado"));
     }
 
-    /** Cierra la conexión (con ROLLBACK si hay una transacción pendiente) antes de salir. */
     private void shutdown() {
         try {
             db.close();
         } catch (RuntimeException e) {
-            // Se sale igualmente.
         }
         dispose();
         System.exit(0);

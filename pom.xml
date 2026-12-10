@@ -4,11 +4,6 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <!--
-        Proyecto padre. Agrupa dos módulos independientes:
-          - dbcomponent-core: el componente reutilizable (no conoce ninguna interfaz gráfica).
-          - dbcomponent-gui : aplicación Swing de demostración que USA el componente.
-    -->
     <groupId>com.dbcomponent</groupId>
     <artifactId>dbcomponent-parent</artifactId>
     <version>1.0.0</version>
@@ -86,7 +81,6 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>3.5.4</version>
                     <configuration>
-                        <!-- Evita avisos de acceso nativo del driver SQLite en JDK recientes. -->
                         <argLine>--enable-native-access=ALL-UNNAMED</argLine>
                     </configuration>
                 </plugin>
@@ -101,7 +95,6 @@
                     <version>3.6.2</version>
                 </plugin>
                 <plugin>
-                    <!-- mvn javadoc:javadoc → documentación HTML en target/reports/apidocs -->
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-javadoc-plugin</artifactId>
                     <version>3.12.0</version>

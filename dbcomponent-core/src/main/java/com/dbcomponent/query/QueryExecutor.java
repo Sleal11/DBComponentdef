@@ -10,37 +10,15 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Objects;
 
-/**
- * Ejecutor interno de sentencias SQL (requisito "Query (Private)").
- *
- * <p>Todas las operaciones públicas convergen en el método <b>privado</b>
- * {@link #run(String, Object[], StatementAction)}, que es el único punto del componente donde:</p>
- * <ul>
- *   <li>se crea un {@link PreparedStatement};</li>
- *   <li>se comprueba que el número de parámetros coincide con los marcadores {@code ?};</li>
- *   <li>se enlazan los parámetros con {@code setObject} (nunca se concatenan al SQL);</li>
- *   <li>se cierran los recursos con {@code try-with-resources};</li>
- *   <li>se traduce {@link SQLException} a {@link QueryExecutionException}.</li>
- * </ul>
- * <p>Ningún objeto JDBC sale de esta clase: los resultados se copian a {@link QueryResult}.</p>
- */
 public final class QueryExecutor {
 
     private final ConnectionProvider connectionProvider;
     private final ResultSetMapper mapper = new ResultSetMapper();
 
-    /**
-     * @param connectionProvider origen de la conexión activa
-     */
     public QueryExecutor(ConnectionProvider connectionProvider) {
         this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
     }
 
-    /**
-     * @param sql    sentencia que devuelve filas
-     * @param params parámetros
-     * @return filas
-     */
     public QueryResult executeQuery(String sql, Object... params) {
         return run(sql, params, statement -> {
             try (ResultSet resultSet = statement.executeQuery()) {
@@ -49,20 +27,10 @@ public final class QueryExecutor {
         });
     }
 
-    /**
-     * @param sql    sentencia de modificación o DDL
-     * @param params parámetros
-     * @return filas afectadas
-     */
     public int executeUpdate(String sql, Object... params) {
         return run(sql, params, PreparedStatement::executeUpdate);
     }
 
-    /**
-     * @param sql    cualquier sentencia
-     * @param params parámetros
-     * @return filas o recuento de filas afectadas, según lo que produzca la sentencia
-     */
     public QueryResult execute(String sql, Object... params) {
         return run(sql, params, statement -> {
             if (statement.execute()) {
@@ -74,9 +42,6 @@ public final class QueryExecutor {
         });
     }
 
-    /**
-     * Mecanismo privado de ejecución. Todas las consultas del componente pasan por aquí.
-     */
     private <T> T run(String sql, Object[] params, StatementAction<T> action) {
         if (sql == null || sql.isBlank()) {
             throw new QueryExecutionException("La sentencia SQL está vacía.", sql);
@@ -91,10 +56,6 @@ public final class QueryExecutor {
         }
     }
 
-    /**
-     * Enlaza los parámetros en orden, comprobando antes que su número coincide con los marcadores
-     * (así el comportamiento es el mismo en todos los gestores).
-     */
     private static void bindParameters(PreparedStatement statement, Object[] params, String sql)
             throws SQLException {
         int expected = statement.getParameterMetaData().getParameterCount();
@@ -107,7 +68,6 @@ public final class QueryExecutor {
         }
     }
 
-    /** Acción a realizar con la sentencia ya preparada (privada: solo la usa {@code run}). */
     @FunctionalInterface
     private interface StatementAction<T> {
         T apply(PreparedStatement statement) throws SQLException;

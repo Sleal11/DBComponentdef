@@ -9,32 +9,14 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Objects;
 
-/**
- * Gestiona las transacciones sobre la conexión activa.
- *
- * <p>El estado de la transacción no se guarda en ninguna variable propia: la única fuente de verdad
- * es {@link Connection#getAutoCommit()} ({@code false} = transacción en curso). Así el estado nunca
- * puede quedar desincronizado con el de la conexión real.</p>
- *
- * <p>Tras {@code COMMIT} o {@code ROLLBACK} siempre se restaura el modo auto-commit, de modo que
- * las sentencias posteriores vuelven a confirmarse individualmente.</p>
- */
 public final class TransactionManager {
 
     private final ConnectionProvider connectionProvider;
 
-    /**
-     * @param connectionProvider origen de la conexión activa (la misma que usa {@code QueryExecutor})
-     */
     public TransactionManager(ConnectionProvider connectionProvider) {
         this.connectionProvider = Objects.requireNonNull(connectionProvider, "connectionProvider");
     }
 
-    /**
-     * Inicia una transacción desactivando el auto-commit.
-     *
-     * @throws TransactionException si ya hay una transacción activa
-     */
     public void begin() {
         Connection connection = connectionProvider.getConnection();
         try {
@@ -47,11 +29,6 @@ public final class TransactionManager {
         }
     }
 
-    /**
-     * Confirma la transacción. Si el {@code COMMIT} falla, revierte y restaura el auto-commit.
-     *
-     * @throws TransactionException si no hay transacción activa o el {@code COMMIT} falla
-     */
     public void commit() {
         Connection connection = requireActiveTransaction("confirmar");
         try {
@@ -66,11 +43,6 @@ public final class TransactionManager {
         }
     }
 
-    /**
-     * Revierte la transacción y restaura el auto-commit.
-     *
-     * @throws TransactionException si no hay transacción activa o el {@code ROLLBACK} falla
-     */
     public void rollback() {
         Connection connection = requireActiveTransaction("revertir");
         try {
@@ -82,9 +54,6 @@ public final class TransactionManager {
         }
     }
 
-    /**
-     * @return {@code true} si hay conexión y una transacción en curso
-     */
     public boolean isActive() {
         if (!connectionProvider.isConnected()) {
             return false;
@@ -96,15 +65,6 @@ public final class TransactionManager {
         }
     }
 
-    /**
-     * Ejecuta el bloque en una transacción: {@code COMMIT} si termina bien, {@code ROLLBACK} si lanza
-     * cualquier excepción (que se relanza tal cual).
-     *
-     * @param callback bloque de operaciones
-     * @param ops      operaciones de consulta que recibe el bloque
-     * @param <T>      tipo del resultado
-     * @return resultado del bloque
-     */
     public <T> T execute(TransactionCallback<T> callback, QueryOperations ops) {
         Objects.requireNonNull(callback, "callback");
         begin();
@@ -117,7 +77,7 @@ public final class TransactionManager {
                 rollbackQuietly(connection, e);
                 restoreAutoCommit(connection);
             } catch (RuntimeException secondary) {
-                e.addSuppressed(secondary);   // nunca se pierde el error original
+                e.addSuppressed(secondary);
             }
             throw e;
         }

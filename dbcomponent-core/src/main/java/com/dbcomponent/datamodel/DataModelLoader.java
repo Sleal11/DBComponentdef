@@ -26,28 +26,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-/**
- * Lee un archivo {@code Model.yml}, lo interpreta y lo valida.
- *
- * <p>Formato del archivo (documentado también en {@code docs/02-implementacion.md}):</p>
- * <pre>
- * name: tienda               # obligatorio
- * version: "1.0"             # opcional
- * tables:                    # al menos una
- *   - name: usuarios
- *     columns:               # al menos una
- *       - name: id
- *         type: INTEGER
- *         nullable: false    # opcional, por defecto true
- *       - name: nombre
- *         type: VARCHAR
- *         length: 100        # opcional
- *     primaryKey: [id]       # opcional; lista (admite clave compuesta)
- *     foreignKeys:           # opcional
- *       - column: usuario_id
- *         references: { table: usuarios, column: id }
- * </pre>
- */
 public final class DataModelLoader {
 
     private final ObjectMapper mapper = new ObjectMapper(new YAMLFactory())
@@ -55,11 +33,6 @@ public final class DataModelLoader {
             .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY);
     private final DataModelValidator validator = new DataModelValidator();
 
-    /**
-     * @param file ruta del YAML
-     * @return modelo validado
-     * @throws DataModelException si el archivo no existe, no es válido o el modelo es incoherente
-     */
     public DataModel load(Path file) {
         Objects.requireNonNull(file, "file");
         try (InputStream in = Files.newInputStream(file)) {
@@ -71,11 +44,6 @@ public final class DataModelLoader {
         }
     }
 
-    /**
-     * @param in flujo con el YAML (no se cierra)
-     * @return modelo validado
-     * @throws DataModelException si el contenido no es válido o el modelo es incoherente
-     */
     public DataModel load(InputStream in) {
         Objects.requireNonNull(in, "in");
         return load(in, "flujo de entrada");
@@ -87,8 +55,6 @@ public final class DataModelLoader {
         validator.validate(model, source);
         return model;
     }
-
-    // ------------------------------------------------------------------ 1. Lectura
 
     private ModelDocument read(InputStream in, String source) {
         try (JsonParser parser = mapper.getFactory().createParser(new NonClosingInputStream(in))) {
@@ -107,7 +73,6 @@ public final class DataModelLoader {
         }
     }
 
-    /** Convierte los errores de Jackson en mensajes comprensibles. */
     private static DataModelException translate(JsonProcessingException e, String source) {
         JsonParseException syntaxError = findSyntaxError(e);
         if (syntaxError != null) {
@@ -146,8 +111,6 @@ public final class DataModelLoader {
         return location == null || location.getLineNr() < 0 ? "" : " (línea " + location.getLineNr() + ")";
     }
 
-    // ------------------------------------------------------------------ 2. Interpretación
-
     private static DataModel interpret(ModelDocument document) {
         List<TableDefinition> tables = new ArrayList<>();
         for (ModelDocument.TableDocument table : nonNull(document.tables)) {
@@ -181,7 +144,6 @@ public final class DataModelLoader {
         return value == null ? null : value.trim();
     }
 
-    /** Evita que Jackson cierre el flujo de la aplicación. */
     private static final class NonClosingInputStream extends FilterInputStream {
         NonClosingInputStream(InputStream in) {
             super(in);
@@ -189,7 +151,6 @@ public final class DataModelLoader {
 
         @Override
         public void close() {
-            // el flujo pertenece a quien lo pasó
         }
     }
 }
