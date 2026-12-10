@@ -402,3 +402,89 @@ java -jar subastas-cliente/target/subastas-cliente.jar --host localhost --puerto
 java -jar subastas-cliente/target/subastas-cliente.jar --simular 5 --host localhost --puerto 5050
 ```
 
+### Etapa 5 — Verificación completa e integración ✅
+
+**Construcción completa desde cero** (`./mvnw clean install`, con PostgreSQL activo):
+
+| Módulo | Pruebas | Fallos | Omitidas |
+|--------|--------:|-------:|---------:|
+| `dbcomponent-core` (el componente, sin cambios) | 107 | 0 | 0 |
+| `dbcomponent-gui` (sin cambios) | 5 | 0 | 0 |
+| `subastas-protocolo` | 10 | 0 | 0 |
+| `subastas-servidor` | 68 | 0 | 0 |
+| `subastas-cliente` | 31 | 0 | 0 |
+| **Total** | **221** | **0** | **0** |
+
+Las pruebas del servidor y del cliente (las que usan hilos, sockets y tiempos) se repitieron tres
+veces más, sin ningún fallo. El código de DBComponent **no se modificó**: el simulacro lo usa tal
+cual, como lo usaría cualquier otra aplicación (`git diff` de `dbcomponent-core` y
+`dbcomponent-gui` vacío; en el `pom.xml` padre solo se añadieron los tres módulos).
+
+#### Trazabilidad de requisitos
+
+| Requisito | Dónde se implementa | Dónde se prueba |
+|-----------|---------------------|-----------------|
+| RF1 Sockets TCP, varios clientes | `ServidorSubastas`, `ConexionCliente`, `ClienteSubastas`, `CanalMensajes` | `ServidorSubastasTest` (6 clientes a la vez), `ClienteSubastasTest`, `ProtocoloTest` (canal real) |
+| RF2 Identificarse | `MotorSubastas.iniciarSesion`, `SesionSubastas` (`NO_IDENTIFICADO`) | `AbstractMotorSubastasTest`, contrato `sinIniciarSesionNoSePuedeOperar` |
+| RF3 Publicar subasta | `crearSubasta`, `NuevaSubasta.validar`, `DialogoNuevaSubasta` | motor y contrato `publicarConsultarYPujar`, `rechazaSubastasConDatosNoValidos` |
+| RF4 Lista y detalle con historial | `listarSubastas`, `verSubasta`, tabla y panel de detalle | motor `elDetalleMuestraTodasLasPujas…`, contrato |
+| RF5 Pujar | `MotorSubastas.pujar` (en transacción) | 6 pruebas de reglas en cada gestor, concurrencia con 8 hilos y por red |
+| RF6 Puja más alta | `consultarMontoMasAlto` / `MONTO_MAS_ALTO`, botón «Monto más alto» | `montoMasAltoSinPujasYConPujas`, contrato |
+| RF7 Ganador | `consultarGanador` / `GANADOR`, botón «Ganador» | `alVencerSeCierraYGanaLaPujaMasAlta`, `unaSubastaSinPujasCierraSinGanador`, contrato |
+| RF8 Cuándo cierra | `consultarCierre` / `CIERRE`, cuenta regresiva con la hora del servidor | `cierreInformaElTiempoRestante…`, contrato |
+| RF9 Cierre automático, sin pujas después | `CierreAutomatico` (cada 250 ms) y la comprobación de la hora en `pujar` | `despuesDeLaHoraDeCierreNoSeAdmitenPujas`, `soloSeCierranLasSubastasVencidas`, flujo completo por sockets |
+| RF10 Contrato Java | `ServicioSubastas` con dos implementaciones (`SesionSubastas`, `ClienteSubastas`) | `ContratoSesionLocalTest` y `ContratoClienteRemotoTest`: mismas pruebas, mismos resultados |
+| RF11 GUI de cliente y servidor | `VentanaCliente`, `VentanaServidor` (clientes conectados y tráfico) | prueba manual con capturas; `ModeloTablaSubastasTest` |
+| RF12 Persistencia con DBComponent (PostgreSQL o SQLite) | `datos/*` con `Queries.json` y `Model.yml`; `Arranque` | cada prueba del motor y del esquema corre en los **dos** gestores; `losDatosSobrevivenAUnaReconexion`; `ArquitecturaServidorTest` |
+
+#### Lo que el simulacro demostró de DBComponent
+
+El objetivo era **poner a prueba el componente** en una aplicación real. Resultado:
+
+| Aspecto | Resultado |
+|---------|-----------|
+| Independencia del gestor | Las mismas 22 pruebas de reglas y las 4 del esquema pasan en SQLite y en PostgreSQL **sin una línea de código distinta**: solo cambia la `ConnectionConfig` |
+| Named Queries | Las 20 sentencias del servidor están en `Queries.json`; ninguna en el código Java (lo comprueba una prueba) |
+| Consultas parametrizadas | Todo lo que llega por el socket viaja como parámetro; títulos con comillas, barras, acentos y emojis se guardan intactos |
+| Transacciones | Crear, pujar y cerrar son atómicos con `executeInTransaction`; una puja rechazada no deja rastro ni genera aviso |
+| Modelo de datos y metadatos | Al arrancar, el esquema real se compara con `Model.yml` usando `describeTable` (columnas, nulos, claves primarias y foráneas); un modelo distinto se detecta |
+| Desacoplamiento | El servidor solo usa `com.dbcomponent.api`; la fábrica aparece en un único archivo (`Arranque`); el cliente no tiene la base de datos ni en su JAR |
+
+**Límites del componente encontrados (y cómo se resolvieron sin modificarlo):**
+
+1. **Una conexión por instancia.** Una transacción pertenece a la conexión, así que dos clientes
+   pujando a la vez mezclarían sus transacciones. El servidor serializa el acceso con un cerrojo
+   (D10). Para muchos usuarios, una mejora natural del componente sería un *pool* de conexiones.
+2. **No devuelve las claves generadas.** Los ids se calculan con `MAX(id)+1` dentro de la
+   transacción (D9), lo que además es portable entre gestores.
+3. **Los tipos numéricos dependen del driver** (`Integer` en uno, `Long` en otro para la misma
+   columna). El servidor los normaliza en un solo lugar (`Valores`).
+4. **SQLite informa las claves primarias no enteras como anulables.** La verificación del esquema
+   no compara la nulabilidad de las columnas de clave primaria.
+
+#### Ramas
+
+| Rama | Estado |
+|------|--------|
+| `pruebas` | Todo el desarrollo, etapa por etapa |
+| `producto-final` | Recibe `pruebas` solo después de esta verificación completa |
+| `correcciones` | Se actualiza al producto final, como punto de partida para corregir errores que aparezcan después de la entrega |
+
+#### Demostración completa (cómo presentarlo)
+
+```bash
+./mvnw -DskipTests package
+# 1. Servidor con ventana: elegir SQLite o PostgreSQL y pulsar «Iniciar servidor».
+java -jar subastas-servidor/target/subastas-servidor.jar
+# 2. Dos o más clientes (en otras terminales u otros PC de la red, con la IP del servidor).
+java -jar subastas-cliente/target/subastas-cliente.jar --usuario ana
+java -jar subastas-cliente/target/subastas-cliente.jar --usuario luis
+# 3. (Opcional) Postores automáticos para ver competencia en vivo.
+java -jar subastas-cliente/target/subastas-cliente.jar --simular 5
+```
+
+Guion sugerido: *ana* publica una subasta de 1 minuto → *luis* puja y *ana* lo ve al instante →
+se intenta una puja baja (error `PUJA_INSUFICIENTE`) → consultar monto más alto, ganador y cierre →
+mostrar en el servidor los clientes conectados y el tráfico JSON → esperar el cierre automático y
+consultar el ganador → detener el servidor, volver a iniciarlo y comprobar que los datos siguen ahí.
+
