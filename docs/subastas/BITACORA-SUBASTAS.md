@@ -328,3 +328,77 @@ java -jar subastas-servidor/target/subastas-servidor.jar --consola --bd postgres
      --host localhost --base subastas --usuario postgres --clave secreta
 ```
 
+### Etapa 4 — Cliente (`subastas-cliente`) ✅
+
+**Qué se hizo.** El cliente solo habla el protocolo: no conoce la base de datos, ni DBComponent, ni
+el código del servidor.
+
+| Paquete | Clases | Responsabilidad |
+|---------|--------|-----------------|
+| `red` | `ClienteSubastas` | Implementa el **mismo contrato** `ServicioSubastas` que la sesión del servidor, pero cada llamada viaja como JSON por el socket (*proxy*). Un hilo lector entrega cada respuesta a quien la espera (por su `id`) y reparte los eventos desde otro hilo. Si el servidor responde con error, relanza la misma `SubastaException` con el mismo código |
+| `simulacion` | `SimuladorPostores` | N postores automáticos con sesión propia que compiten a la vez; cada uno tiene un presupuesto por subasta para que las subastas terminen. **Solo conoce el contrato**: funciona igual por red que con sesiones locales |
+| `ui` | `VentanaCliente`, `ModeloTablaSubastas`, `DialogoNuevaSubasta` | Conexión, subastas en vivo, detalle con cuenta regresiva, pujar, publicar, las tres consultas que piden los audios (monto más alto, ganador, cierre), postores automáticos, actividad y tráfico JSON |
+| (raíz) | `ClienteApp` | Ventana, o `--simular N` sin ventana |
+
+**Decisiones tomadas durante la etapa.**
+
+| Decisión | Motivo |
+|----------|--------|
+| Los eventos se reparten en un hilo distinto del lector | Un oyente puede llamar al servidor dentro del aviso (la ventana recarga el detalle); si el aviso corriera en el hilo lector, la respuesta nunca se leería y el cliente se bloquearía. Hay una prueba para esto |
+| La cuenta regresiva usa la **hora del servidor** | Al ver una subasta se consulta `CIERRE`, que trae la hora del servidor; con ella se calcula el desfase con el reloj local. Así el tiempo restante es correcto aunque el reloj del PC esté adelantado o atrasado |
+| `cerrarSesion()` por el usuario no avisa de «conexión perdida» | Solo una caída inesperada del servidor debe mostrarse como error |
+| El cliente valida `NuevaSubasta` antes de enviarla | Respuesta inmediata al usuario; el servidor vuelve a validar (nunca se confía en el cliente) |
+| `subastas-servidor` es solo dependencia de **prueba** | Las pruebas de extremo a extremo arrancan un servidor real, pero el JAR del cliente no lo incluye: pesa 2,4 MB frente a 16 MB del servidor (que lleva DBComponent y los drivers) |
+
+**Verificación.** `./mvnw -pl subastas-cliente install`: **31 pruebas, 0 fallos**.
+
+| Prueba | Pruebas | Qué demuestra |
+|--------|---------|---------------|
+| `ContratoSesionLocalTest` / `ContratoClienteRemotoTest` | 6 + 6 | Las **mismas** pruebas del contrato pasan con la sesión local y con el cliente por socket: mismos resultados y mismos códigos de error (polimorfismo real) |
+| `ClienteSubastasTest` | 8 | Eventos en orden a todos los clientes, oyente que llama al servidor sin bloquear, tráfico, 200 llamadas simultáneas desde un mismo cliente (cada una recibe su respuesta), servidor caído → aviso y `SIN_CONEXION`, puerto sin servidor |
+| `SimuladorPostoresTest` | 4 | 5 postores compitiendo por red y con sesiones locales: cada puja supera a la anterior en el incremento y nadie se supera a sí mismo |
+| `ArquitecturaClienteTest` | 5 | Sin DBComponent, JDBC ni código del servidor; el servidor solo en `<scope>test</scope>`; Swing solo en la ventana; el simulador no conoce la red concreta |
+| `ModeloTablaSubastasTest` | 2 | Formato del tiempo restante y actualización de filas por eventos |
+
+**Prueba de que las reglas de dependencias funcionan.** Se metió `import com.subastas.servidor…` en
+el simulador: **ni siquiera compila** (el servidor no está en el classpath del código del cliente).
+Se metieron `java.sql.Connection`, `javax.swing.JTable` y `ClienteSubastas` en el simulador: la
+prueba de arquitectura falló en 3 reglas señalando cada uno. Después se deshicieron los cambios.
+
+**Hallazgos y correcciones.**
+
+1. *Barra de conexión.* El botón «Simular postores» bajaba a una segunda línea y se cortaba; la
+   barra se dividió en conexión (izquierda) y acciones (derecha).
+2. *Columnas cortadas* en la tabla («Vende…», «Puj…»): se ampliaron el panel y los anchos.
+3. *Actividad duplicada.* Cada puja del simulador aparecía dos veces (registro del simulador y
+   evento del servidor). En la ventana solo se anotan los eventos; en consola se mantiene todo.
+4. *Estado desactualizado.* Al detener los postores la barra seguía diciendo «pujando»; ahora lo
+   indica.
+5. *Consola sin UTF-8.* En una consola configurada en ASCII los acentos y comillas « » salen como
+   `?` (igual que en el servidor). Es la configuración de la consola, no un error del programa: en
+   Windows y en terminales UTF-8 se ven bien.
+
+**Prueba manual.** Con el servidor en marcha (SQLite), dos clientes por código publicaron tres
+subastas; en la ventana, *ana* se conectó, pujó en el reloj, recibió en vivo la puja de *rosa*,
+intentó pujar $15 (rechazado: `PUJA_INSUFICIENTE`, la mínima era $140) y consultó el monto más alto.
+Luego lanzó 4 postores automáticos: 42 pujas aceptadas y 2 rechazadas (alguien se adelantó), y el
+reloj de 22 s se cerró solo con su ganador.
+
+![Pujando: historial, consulta y una puja rechazada](capturas/cliente-1-pujando.png)
+
+![Postores automáticos compitiendo](capturas/cliente-2-simulador.png)
+
+![Subasta cerrada con su ganador](capturas/cliente-3-ganador.png)
+
+![Tráfico JSON visto desde el cliente](capturas/cliente-5-trafico.png)
+
+![Publicar una subasta](capturas/cliente-6-nueva.png)
+
+**Cómo ejecutarlo.**
+
+```bash
+./mvnw -pl subastas-cliente -am package -DskipTests
+java -jar subastas-cliente/target/subastas-cliente.jar --host localhost --puerto 5050 --usuario ana
+java -jar subastas-cliente/target/subastas-cliente.jar --simular 5 --host localhost --puerto 5050
+```
+
