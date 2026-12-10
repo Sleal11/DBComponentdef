@@ -1,0 +1,46 @@
+# Modelo de datos del simulacro de subastas.
+# Se carga con DBComponent.loadDataModel() al arrancar el servidor y se compara con las tablas
+# reales (DBComponent.describeTable) para verificar que el esquema es el esperado.
+# Montos en centavos y fechas en milisegundos desde 1970 (ver docs/subastas/BITACORA-SUBASTAS.md).
+name: subastas
+version: "1.0"
+tables:
+  - name: usuarios
+    columns:
+      - { name: id,        type: BIGINT,  nullable: false }
+      - { name: nombre,    type: VARCHAR, length: 30, nullable: false }
+      - { name: creado_en, type: BIGINT,  nullable: false }
+    primaryKey: [id]
+
+  - name: subastas
+    columns:
+      - { name: id,                type: BIGINT,  nullable: false }
+      - { name: titulo,            type: VARCHAR, length: 120, nullable: false }
+      - { name: descripcion,       type: VARCHAR, length: 1000 }
+      - { name: vendedor_id,       type: BIGINT,  nullable: false }
+      - { name: precio_inicial,    type: BIGINT,  nullable: false }
+      - { name: incremento_minimo, type: BIGINT,  nullable: false }
+      - { name: fecha_inicio,      type: BIGINT,  nullable: false }
+      - { name: fecha_cierre,      type: BIGINT,  nullable: false }
+      - { name: estado,            type: VARCHAR, length: 10, nullable: false }
+      - { name: ganador_id,        type: BIGINT }
+    primaryKey: [id]
+    foreignKeys:
+      - column: vendedor_id
+        references: { table: usuarios, column: id }
+      - column: ganador_id
+        references: { table: usuarios, column: id }
+
+  - name: pujas
+    columns:
+      - { name: id,         type: BIGINT, nullable: false }
+      - { name: subasta_id, type: BIGINT, nullable: false }
+      - { name: usuario_id, type: BIGINT, nullable: false }
+      - { name: monto,      type: BIGINT, nullable: false }
+      - { name: fecha,      type: BIGINT, nullable: false }
+    primaryKey: [id]
+    foreignKeys:
+      - column: subasta_id
+        references: { table: subastas, column: id }
+      - column: usuario_id
+        references: { table: usuarios, column: id }

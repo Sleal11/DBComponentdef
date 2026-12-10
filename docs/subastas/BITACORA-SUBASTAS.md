@@ -224,4 +224,107 @@ El cliente los recibe como la misma excepción Java (`SubastaException`) que lan
 
 ## Registro de etapas
 
-*(Se completa a medida que avanza el trabajo.)*
+Cada etapa se desarrolla en la rama `pruebas`, se verifica con pruebas automáticas y se anota aquí
+antes de pasar a la siguiente.
+
+### Etapas 0-1 — Audios, requisitos y diseño ✅
+
+- Transcripción automática de los dos audios (Whisper *small*, sin conexión) e interpretación
+  punto por punto (secciones anteriores).
+- Requisitos RF1–RF12, decisiones D1–D12, arquitectura, modelo de datos y protocolo.
+- Commit: *«Subastas, etapas 0-1: transcripción de los audios, requisitos y diseño»*.
+
+### Etapa 2 — Contratos y protocolo (`subastas-protocolo`) ✅
+
+**Qué se hizo.** Módulo compartido por el servidor y el cliente, sin base de datos ni interfaz:
+
+| Pieza | Para qué |
+|-------|----------|
+| `ServicioSubastas` | Contrato: las 9 operaciones del simulacro. Lo implementan la sesión del servidor y el cliente remoto (polimorfismo) |
+| `modelo/*` | Datos que viajan: `Usuario`, `ResumenSubasta`, `DetalleSubasta`, `Puja`, `OfertaMaxima`, `ResultadoSubasta`, `EstadoCierre`, `NuevaSubasta` (con sus validaciones) |
+| `mensajes/Mensaje` | Un único formato para petición, respuesta y evento |
+| `mensajes/CodecProtocolo` | JSON estricto (rechaza campos desconocidos y valores nulos en números) |
+| `mensajes/CanalMensajes` | Un JSON por línea sobre el socket, UTF-8, con límite de 256 KB por línea |
+| `SubastaException` + `CodigoError` | El error lanzado en el servidor llega al cliente con el mismo código |
+| `Dinero` | Montos en centavos (`long`): sin errores de redondeo de `double` |
+
+**Verificación.** 10 pruebas (`ProtocoloTest`): ida y vuelta del JSON, caracteres especiales,
+mensajes no válidos, validaciones, dinero, un canal real por socket y el límite de tamaño.
+
+### Etapa 3 — Servidor (`subastas-servidor`) ✅
+
+**Qué se hizo.** El servidor, en capas que solo se comunican hacia abajo:
+
+| Paquete | Clases | Responsabilidad |
+|---------|--------|-----------------|
+| `datos` | `Queries.json`, `Model.yml`, `RepositorioSubastas`, `EsquemaSubastas` | Todo el SQL (consultas con nombre de DBComponent); crear el esquema y **verificarlo** contra `Model.yml` con los metadatos del componente |
+| `negocio` | `MotorSubastas`, `SesionSubastas`, `CierreAutomatico` | Reglas de las subastas, sesión de cada cliente (implementa `ServicioSubastas`) y cierre de las subastas vencidas cada 250 ms |
+| `red` | `ServidorSubastas`, `ConexionCliente`, `Despachador` | Socket TCP, un hilo por cliente, traducción petición → contrato → respuesta, difusión de eventos |
+| `ui` | `VentanaServidor` | Ventana Swing: configuración, iniciar/detener, subastas en vivo, clientes, tráfico JSON y registro |
+| (raíz) | `Arranque`, `ServidorEnMarcha`, `ServidorApp` | **Único** lugar que crea DBComponent (`DBComponentFactory`); punto de entrada con ventana o `--consola` |
+
+**Reglas implementadas** (cada una con su prueba): primera puja ≥ precio inicial; las siguientes
+≥ puja más alta + incremento mínimo; el vendedor no puja en su subasta (`PUJA_PROPIA`); quien va
+ganando no se supera a sí mismo (`YA_VA_GANANDO`); después de la hora de cierre no se admiten pujas
+aunque el cierre automático aún no haya pasado (`SUBASTA_CERRADA`); al cerrar gana la puja más alta
+(no puede haber empate porque cada puja supera a la anterior); sin pujas cierra sin ganador.
+
+**Decisiones tomadas durante la etapa.**
+
+| Decisión | Motivo |
+|----------|--------|
+| Todo acceso a la base pasa por un único cerrojo en `MotorSubastas` | DBComponent usa **una conexión por instancia** y la transacción pertenece a la conexión: dos pujas simultáneas mezclarían sus transacciones. Con el cerrojo cada puja ve el estado real (probado con 8 hilos y con 6 clientes por red) |
+| Los eventos se envían después del `commit` y fuera del cerrojo | Un cliente no debe enterarse de algo que luego se deshace, y un cliente lento no debe frenar a los demás |
+| La hora viene de un `Clock` inyectado | Las pruebas avanzan el reloj y prueban el cierre sin esperar minutos |
+| Las pruebas de PostgreSQL usan otra base (`subastas_test`) | Las pruebas de DBComponent ya usan una tabla `usuarios` en `dbcomponent_test`; compartir la base las haría chocar |
+| El modo consola usa `>>` / `<<` en lugar de flechas Unicode | En consolas sin UTF-8 las flechas salían como `?` |
+
+**Verificación.** `./mvnw -pl subastas-servidor install` con PostgreSQL activo: **68 pruebas, 0
+fallos, 0 omitidas**.
+
+| Prueba | Pruebas | Qué demuestra |
+|--------|---------|---------------|
+| `SQLiteMotorSubastasTest` / `PostgreSQLMotorSubastasTest` | 22 + 22 | Las **mismas** reglas pasan en los dos gestores: el servidor no depende del gestor gracias a DBComponent. Incluye usuarios, validaciones, todas las reglas de puja, cierre, ganador, eventos, concurrencia y persistencia tras reconectar |
+| `EsquemaSubastasTest` | 4 | En SQLite y PostgreSQL, las tablas creadas coinciden con `Model.yml` (columnas, nulos, claves primarias y foráneas) y un modelo distinto se detecta |
+| `DespachadorTest` | 4 | Cada operación llega al método correcto del contrato; los errores viajan con su código |
+| `ServidorSubastasTest` | 7 | Servidor completo por sockets reales: flujo entre dos clientes con eventos y cierre automático, sesión obligatoria, JSON mal formado, acentos y emojis, puerto ocupado, 6 clientes pujando a la vez |
+| `ArquitecturaServidorTest` | 7 | Solo se usa la API pública de DBComponent; la fábrica solo en `Arranque`; sin JDBC ni drivers; sin SQL en el código Java; Swing solo en la ventana; las capas no se saltan |
+| `ServidorAppTest` | 2 | Opciones del modo consola |
+
+**Prueba de que la prueba de arquitectura funciona.** Se metieron a propósito cuatro violaciones
+(`java.sql.Connection`, `DBComponentFactory` y `JOptionPane` en `MotorSubastas`;
+`RepositorioSubastas` en el `Despachador`). La prueba falló en 5 reglas señalando cada archivo, y
+después se deshicieron los cambios.
+
+**Hallazgos y correcciones.**
+
+1. *Orden del historial de pujas.* Dos pruebas esperaban las pujas de la más antigua a la más
+   reciente, pero el diseño (`DetalleSubasta`) las define de la más reciente a la más antigua, como
+   el historial de eBay. El error estaba en las pruebas, no en el servidor: se corrigieron.
+2. *Mensajes repetidos en el registro.* «Servidor detenido.» y el cierre de cada subasta se
+   anotaban dos veces (por el monitor y por la ventana o la consola). Ahora se anotan una vez.
+3. *Detalles visuales.* El puerto se mostraba como «5,097» (separador de miles) y algunas columnas
+   se cortaban; se corrigió el formato y los anchos.
+
+**Prueba manual.** Con el JAR (`java -jar subastas-servidor/target/subastas-servidor.jar --consola
+--trafico`) un cliente escrito en Python, que solo conoce el protocolo, inició sesión, creó una
+subasta, recibió el evento y cerró sesión. En la ventana, tres clientes simulados crearon tres
+subastas, pujaron (una puja fue rechazada por insuficiente) y una subasta de 12 s se cerró sola con
+su ganador:
+
+![Subastas en vivo](capturas/servidor-1-subastas.png)
+
+![Tráfico JSON: se ve la puja rechazada con PUJA_INSUFICIENTE](capturas/servidor-3-trafico.png)
+
+![Registro de sucesos](capturas/servidor-4-registro.png)
+
+**Cómo ejecutarlo.**
+
+```bash
+./mvnw -pl subastas-servidor -am package -DskipTests
+java -jar subastas-servidor/target/subastas-servidor.jar                     # con ventana
+java -jar subastas-servidor/target/subastas-servidor.jar --consola --trafico # sin ventana, SQLite
+java -jar subastas-servidor/target/subastas-servidor.jar --consola --bd postgresql \
+     --host localhost --base subastas --usuario postgres --clave secreta
+```
+
