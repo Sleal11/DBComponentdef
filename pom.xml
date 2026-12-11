@@ -8,10 +8,8 @@
         Proyecto padre. Agrupa módulos independientes:
           - dbcomponent-core : el componente reutilizable (no conoce ninguna interfaz gráfica).
           - dbcomponent-gui  : aplicación Swing de demostración que USA el componente.
-          Simulacro de subastas (pone a prueba el componente, ver docs/subastas):
-          - subastas-protocolo: contratos (ServicioSubastas), DTOs y protocolo de mensajes.
-          - subastas-servidor : servidor por sockets que guarda los datos con DBComponent.
-          - subastas-cliente  : cliente Swing que se conecta al servidor por sockets.
+          Plataforma de subastas en tiempo real (pone a prueba el componente):
+          - servidor-subastas : servidor por sockets (PostgreSQL vía DBComponent), contrato y cliente JavaFX.
     -->
     <groupId>com.dbcomponent</groupId>
     <artifactId>dbcomponent-parent</artifactId>
@@ -22,9 +20,7 @@
     <modules>
         <module>dbcomponent-core</module>
         <module>dbcomponent-gui</module>
-        <module>subastas-protocolo</module>
-        <module>subastas-servidor</module>
-        <module>subastas-cliente</module>
+        <module>servidor-subastas</module>
     </modules>
 
     <properties>
@@ -43,16 +39,6 @@
             <dependency>
                 <groupId>com.dbcomponent</groupId>
                 <artifactId>dbcomponent-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.dbcomponent</groupId>
-                <artifactId>subastas-protocolo</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.dbcomponent</groupId>
-                <artifactId>subastas-servidor</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

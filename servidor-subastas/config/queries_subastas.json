@@ -1,0 +1,56 @@
+{
+  "usuario.insertar": "INSERT INTO users (username, email, password_hash, full_name, balance, is_verified) VALUES (?, ?, ?, ?, ?, TRUE) RETURNING id",
+  "usuario.contarPorNombreOCorreo": "SELECT COUNT(*) FROM users WHERE username = ? OR email = ?",
+  "usuario.porNombre": "SELECT id, username, email, password_hash, full_name, balance, rating_avg, is_verified, created_at FROM users WHERE username = ?",
+  "usuario.porId": "SELECT id, username, email, password_hash, full_name, balance, rating_avg, is_verified, created_at FROM users WHERE id = ?",
+  "usuario.sumarSaldo": "UPDATE users SET balance = balance + ? WHERE id = ?",
+  "usuario.descontarSaldo": "UPDATE users SET balance = balance - ? WHERE id = ? AND balance >= ?",
+
+  "categoria.contar": "SELECT COUNT(*) FROM categories",
+  "categoria.listar": "SELECT c.id, c.name, p.name AS parent_name FROM categories c LEFT JOIN categories p ON p.id = c.parent_id ORDER BY COALESCE(p.name, c.name), p.name NULLS FIRST, c.name",
+  "categoria.existe": "SELECT COUNT(*) FROM categories WHERE id = ?",
+
+  "subasta.insertar": "INSERT INTO auctions (seller_id, category_id, title, description, condition, starting_price, reserve_price, buy_now_price, min_increment, current_price, starts_at, ends_at, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+  "subasta.listar": "SELECT a.id, a.title, c.name AS category, s.username AS seller, a.condition, a.current_price, a.buy_now_price, a.min_increment, a.status, a.starts_at, a.ends_at, w.username AS winner, (SELECT COUNT(*) FROM bids b WHERE b.auction_id = a.id) AS bid_count FROM auctions a JOIN users s ON s.id = a.seller_id JOIN categories c ON c.id = a.category_id LEFT JOIN users w ON w.id = a.winner_id ORDER BY CASE a.status WHEN 'active' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END, a.ends_at",
+  "subasta.listarPorEstado": "SELECT a.id, a.title, c.name AS category, s.username AS seller, a.condition, a.current_price, a.buy_now_price, a.min_increment, a.status, a.starts_at, a.ends_at, w.username AS winner, (SELECT COUNT(*) FROM bids b WHERE b.auction_id = a.id) AS bid_count FROM auctions a JOIN users s ON s.id = a.seller_id JOIN categories c ON c.id = a.category_id LEFT JOIN users w ON w.id = a.winner_id WHERE a.status = ? ORDER BY a.ends_at",
+  "subasta.listarSeguidas": "SELECT a.id, a.title, c.name AS category, s.username AS seller, a.condition, a.current_price, a.buy_now_price, a.min_increment, a.status, a.starts_at, a.ends_at, w.username AS winner, (SELECT COUNT(*) FROM bids b WHERE b.auction_id = a.id) AS bid_count FROM watchlist wl JOIN auctions a ON a.id = wl.auction_id JOIN users s ON s.id = a.seller_id JOIN categories c ON c.id = a.category_id LEFT JOIN users w ON w.id = a.winner_id WHERE wl.user_id = ? ORDER BY a.ends_at",
+  "subasta.porId": "SELECT a.id, a.seller_id, s.username AS seller, a.category_id, c.name AS category, a.winner_id, w.username AS winner, a.title, a.description, a.condition, a.starting_price, a.reserve_price, a.buy_now_price, a.min_increment, a.current_price, a.starts_at, a.ends_at, a.status, a.created_at FROM auctions a JOIN users s ON s.id = a.seller_id JOIN categories c ON c.id = a.category_id LEFT JOIN users w ON w.id = a.winner_id WHERE a.id = ?",
+  "subasta.actualizarPrecio": "UPDATE auctions SET current_price = ? WHERE id = ?",
+  "subasta.cambiarEstado": "UPDATE auctions SET status = ? WHERE id = ? AND status = ?",
+  "subasta.adjudicar": "UPDATE auctions SET status = 'completed', winner_id = ?, current_price = ? WHERE id = ? AND status = 'active'",
+  "subasta.programadasParaIniciar": "SELECT id FROM auctions WHERE status = 'scheduled' AND starts_at <= ? ORDER BY starts_at",
+  "subasta.activasVencidas": "SELECT id FROM auctions WHERE status = 'active' AND ends_at <= ? ORDER BY ends_at",
+  "subasta.activasPorTerminar": "SELECT id, title FROM auctions WHERE status = 'active' AND ends_at > ? AND ends_at <= ?",
+
+  "imagen.insertar": "INSERT INTO auction_images (auction_id, image_url, sort_order) VALUES (?, ?, ?)",
+  "imagen.porSubasta": "SELECT image_url, sort_order FROM auction_images WHERE auction_id = ? ORDER BY sort_order",
+
+  "puja.insertar": "INSERT INTO bids (auction_id, bidder_id, amount, is_winning, created_at) VALUES (?, ?, ?, TRUE, ?) RETURNING id",
+  "puja.desmarcarGanadora": "UPDATE bids SET is_winning = FALSE WHERE auction_id = ? AND is_winning = TRUE",
+  "puja.ganadora": "SELECT b.id, b.bidder_id, u.username AS bidder, b.amount, b.created_at FROM bids b JOIN users u ON u.id = b.bidder_id WHERE b.auction_id = ? AND b.is_winning = TRUE",
+  "puja.historial": "SELECT b.id, u.username AS bidder, b.amount, b.is_winning, b.created_at FROM bids b JOIN users u ON u.id = b.bidder_id WHERE b.auction_id = ? ORDER BY b.amount DESC, b.created_at DESC",
+  "puja.postores": "SELECT DISTINCT bidder_id FROM bids WHERE auction_id = ?",
+
+  "autopuja.guardar": "INSERT INTO autobids (auction_id, bidder_id, max_amount, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (auction_id, bidder_id) DO UPDATE SET max_amount = EXCLUDED.max_amount",
+  "autopuja.porSubasta": "SELECT a.bidder_id, u.username AS bidder, a.max_amount, u.balance, a.created_at FROM autobids a JOIN users u ON u.id = a.bidder_id WHERE a.auction_id = ? ORDER BY a.max_amount DESC, a.created_at ASC",
+  "autopuja.dePostor": "SELECT max_amount FROM autobids WHERE auction_id = ? AND bidder_id = ?",
+  "autopuja.contar": "SELECT COUNT(*) FROM autobids WHERE auction_id = ?",
+
+  "seguimiento.insertar": "INSERT INTO watchlist (user_id, auction_id) VALUES (?, ?) ON CONFLICT (user_id, auction_id) DO NOTHING",
+  "seguimiento.eliminar": "DELETE FROM watchlist WHERE user_id = ? AND auction_id = ?",
+  "seguimiento.seguidores": "SELECT user_id FROM watchlist WHERE auction_id = ?",
+  "seguimiento.existe": "SELECT COUNT(*) FROM watchlist WHERE user_id = ? AND auction_id = ?",
+
+  "notificacion.insertar": "INSERT INTO notifications (user_id, auction_id, type, message, created_at) VALUES (?, ?, ?, ?, ?)",
+  "notificacion.listar": "SELECT n.id, n.type, n.message, n.is_read, n.created_at, a.title AS auction FROM notifications n LEFT JOIN auctions a ON a.id = n.auction_id WHERE n.user_id = ? ORDER BY n.created_at DESC",
+  "notificacion.marcarLeidas": "UPDATE notifications SET is_read = TRUE WHERE user_id = ? AND is_read = FALSE",
+  "notificacion.contarDeTipo": "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND auction_id = ? AND type = ?",
+  "notificacion.contarNoLeidas": "SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = FALSE",
+
+  "pago.insertar": "INSERT INTO payments_transactions (auction_id, payer_id, amount, fee_amount, payment_method, transaction_status, transaction_reference, created_at) VALUES (?, ?, ?, ?, ?, 'completed', ?, ?) RETURNING id",
+  "pago.contarCompletados": "SELECT COUNT(*) FROM payments_transactions WHERE auction_id = ? AND transaction_status = 'completed'",
+  "pago.listarPorUsuario": "SELECT p.transaction_reference, a.title AS auction, u.username AS payer, p.amount, p.fee_amount, p.payment_method, p.transaction_status, p.created_at FROM payments_transactions p JOIN auctions a ON a.id = p.auction_id JOIN users u ON u.id = p.payer_id WHERE p.payer_id = ? OR a.seller_id = ? ORDER BY p.created_at DESC",
+
+  "historial.insertar": "INSERT INTO auction_status_history (auction_id, changed_by_user_id, previous_status, new_status, notes, changed_at) VALUES (?, ?, ?, ?, ?, ?)",
+  "historial.porSubasta": "SELECT h.previous_status, h.new_status, u.username AS changed_by, h.notes, h.changed_at FROM auction_status_history h LEFT JOIN users u ON u.id = h.changed_by_user_id WHERE h.auction_id = ? ORDER BY h.changed_at, h.previous_status NULLS FIRST"
+}
