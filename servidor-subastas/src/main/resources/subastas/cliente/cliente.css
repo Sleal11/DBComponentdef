@@ -1,0 +1,138 @@
+/* Estilos del cliente de subastas (JavaFX CSS). */
+
+.app-root {
+    -fx-background-color: #f3f6fb;
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+}
+
+/* ---------- Cabecera ---------- */
+.app-header {
+    -fx-background-color: linear-gradient(to right, #0f2a4a, #1d4e89);
+    -fx-padding: 14 20 14 20;
+}
+.brand-title {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+.brand-subtitle {
+    -fx-text-fill: #b9cde6;
+    -fx-font-size: 12px;
+}
+.session-label {
+    -fx-text-fill: #ffd479;
+    -fx-font-weight: bold;
+}
+.connection-panel .field-label {
+    -fx-text-fill: #d9e6f5;
+}
+.connection-field {
+    -fx-background-radius: 6;
+    -fx-pref-width: 120;
+}
+
+/* ---------- Panel de operaciones ---------- */
+.sidebar-scroll, .sidebar-scroll > .viewport {
+    -fx-background-color: #ffffff;
+}
+.action-sidebar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent #dde4ee transparent transparent;
+}
+.section-heading {
+    -fx-text-fill: #1d4e89;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 0 0 0;
+}
+.selection-label {
+    -fx-text-fill: #33475b;
+    -fx-background-color: #eef3fa;
+    -fx-background-radius: 6;
+    -fx-padding: 6 8 6 8;
+}
+.field-label {
+    -fx-text-fill: #5b6b7d;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.text-field, .password-field, .combo-box, .text-area {
+    -fx-background-radius: 6;
+}
+
+/* ---------- Botones ---------- */
+.primary-button {
+    -fx-background-color: #f0a500;
+    -fx-text-fill: #1b1b1b;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.primary-button:hover {
+    -fx-background-color: #ffb915;
+}
+.action-button {
+    -fx-background-color: #e7eef8;
+    -fx-text-fill: #1d4e89;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.action-button:hover {
+    -fx-background-color: #d3e1f3;
+}
+.danger-button {
+    -fx-background-color: #fde8e8;
+    -fx-text-fill: #b42318;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+.button:disabled {
+    -fx-opacity: 0.45;
+}
+
+/* ---------- Resultados ---------- */
+.results-heading {
+    -fx-text-fill: #0f2a4a;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+.results-subtitle {
+    -fx-text-fill: #1d4e89;
+    -fx-font-weight: bold;
+}
+.results-table {
+    -fx-background-radius: 8;
+    -fx-border-color: #dde4ee;
+    -fx-border-radius: 8;
+}
+.results-table .column-header {
+    -fx-background-color: #eef3fa;
+}
+.results-table .column-header .label {
+    -fx-text-fill: #1d4e89;
+    -fx-font-weight: bold;
+}
+.results-table .table-row-cell:selected {
+    -fx-background-color: #1d4e89;
+}
+.events-list {
+    -fx-background-radius: 8;
+    -fx-border-color: #dde4ee;
+    -fx-border-radius: 8;
+    -fx-font-family: "Consolas", "Menlo", monospace;
+    -fx-font-size: 12px;
+}
+
+/* ---------- Barra de estado ---------- */
+.status-bar {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #dde4ee transparent transparent transparent;
+    -fx-padding: 8 16 8 16;
+}
+.status-success { -fx-text-fill: #067647; }
+.status-error   { -fx-text-fill: #b42318; }
+.status-neutral { -fx-text-fill: #5b6b7d; }
+.record-count {
+    -fx-text-fill: #5b6b7d;
+}

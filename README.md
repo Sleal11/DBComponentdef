@@ -36,26 +36,28 @@ DBComponentdef/
 │       └── datamodel/       carga y validación de Model.yml
 ├── dbcomponent-gui/         APLICACIÓN DE DEMOSTRACIÓN (Swing)
 │   └── src/main/resources/  Queries.json y Model.yml de ejemplo
-├── subastas-protocolo/      SIMULACRO DE SUBASTAS: contrato y mensajes JSON
-├── subastas-servidor/       servidor por sockets que guarda todo con DBComponent
-├── subastas-cliente/        cliente Swing (solo habla el protocolo)
+├── servidor-subastas/       PLATAFORMA DE SUBASTAS EN TIEMPO REAL (pone a prueba el componente)
+│   ├── config/              script SQL del modelo, datos iniciales y consultas con nombre
+│   └── src/main/java/subastas/{contrato, servidor, cliente}
 └── docs/                    diseño, implementación, verificación, UML y capturas
 ```
 
-## Simulacro de subastas (puesta a prueba del componente)
+## Plataforma de subastas en tiempo real (puesta a prueba del componente)
 
-Sistema de subastas al estilo de eBay, **cliente-servidor por sockets TCP**, cuyo servidor guarda
-todo con DBComponent (PostgreSQL o SQLite). Todo el proceso —transcripción de las instrucciones,
-requisitos, decisiones, etapas, pruebas y capturas— está en
-[docs/subastas/BITACORA-SUBASTAS.md](docs/subastas/BITACORA-SUBASTAS.md).
+Subastas al estilo eBay, **cliente-servidor por sockets TCP**, con PostgreSQL y el modelo de
+`servidor-subastas/config/subastas_tiempo_real.sql`. El servidor usa DBComponent para todo:
+crear la base, ejecutar el script, las consultas con nombre y las transacciones. El cliente es
+JavaFX. La explicación de cada archivo y la guía para defenderlo están en
+[docs/subastas/GUIA-DEFENSA.md](docs/subastas/GUIA-DEFENSA.md).
 
 ```bash
-./mvnw -DskipTests package
-java -jar subastas-servidor/target/subastas-servidor.jar                  # servidor (ventana)
-java -jar subastas-cliente/target/subastas-cliente.jar --usuario ana     # cada cliente
+./mvnw -DskipTests install
+cd servidor-subastas
+java -jar target/subastas-servidor.jar      # servidor (crea la base si no existe)
+java -jar target/subastas-cliente.jar       # cada cliente
 ```
 
-![Cliente de subastas](docs/subastas/capturas/cliente-2-simulador.png)
+![Cliente JavaFX de subastas](docs/subastas/cliente-javafx.png)
 
 ## Requisitos
 
@@ -188,4 +190,4 @@ registrada en un `AdapterRegistry`, sin modificar el componente. Ver
 | [03 — Verificación de requisitos](docs/03-verificacion-requisitos.md) | Cada punto del enunciado frente al código y las pruebas |
 | [docs/uml/](docs/uml/) | Diagramas UML en SVG |
 | [docs/capturas/](docs/capturas/) | Capturas de la aplicación con SQLite y PostgreSQL |
-| [Simulacro de subastas](docs/subastas/BITACORA-SUBASTAS.md) | Bitácora completa del sistema de subastas que pone a prueba el componente |
+| [Guía de la plataforma de subastas](docs/subastas/GUIA-DEFENSA.md) | Explicación de cada archivo de las subastas y cómo defender el proyecto |
